@@ -5,14 +5,14 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const test = require('node:test');
 const cli = path.resolve(__dirname, '../src/coc.js');
-const organization_id = '019fd11122227a998ab2aabbccddeeff';
+const organizationId = '019fd11122227a998ab2aabbccddeeff';
 
 async function fixture(t) {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'coc-db-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const directory = path.join(root, 'CoCreateDB');
     await fs.mkdir(directory);
-    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ uuid: organization_id, repositories: [], db: { path: directory } })}`);
+    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ uuid: organizationId, repositories: [], db: { path: directory } })}`);
     return { root, directory };
 }
 
@@ -31,7 +31,7 @@ async function invoke(root, args, input, extraEnv = {}) {
     return { code, stdout, stderr, data: start === -1 ? undefined : JSON.parse(clean.slice(start)) };
 }
 const payload = (method, extra = {}) => ({
-    method, organization_id, database: 'dev', array: 'records',
+    method, organizationId, database: 'dev', array: 'records',
     ...(method === 'object.read' && !extra.object ? { filter: {} } : {}),
     ...extra
 });
@@ -77,7 +77,7 @@ for (const [name, input, args, expected] of [
     ['malformed JSON', '{"key":"secret-that-must-not-be-echoed",', [], /valid JSON/],
     ['non-object envelope', [], [], /JSON object/],
     ['non-CRUD method', { method: 'workflow.example' }, [], /supported CRUD method/],
-    ['database failure', payload('object.read', { organization_id: 'unknown-tenant' }), [], undefined]
+    ['database failure', payload('object.read', { organizationId: 'unknown-tenant' }), [], undefined]
 ]) {
     test(`failure returns nonzero: ${name}`, async t => {
         const { root } = await fixture(t);
@@ -102,7 +102,7 @@ test('environment directory and help work without Socket credentials', async t =
 
 test('configured DB directory resolves relative to the process directory and config stays unchanged', async t => {
     const { root } = await fixture(t);
-    const config = `module.exports = ${JSON.stringify({ organization_id, repositories: [], db: { directory: 'local-db' } })}`;
+    const config = `module.exports = ${JSON.stringify({ organizationId, repositories: [], db: { directory: 'local-db' } })}`;
     await fs.writeFile(path.join(root, 'CoCreate.config.js'), config);
     const created = await invoke(root, [], payload('object.create', { object: { name: 'local' } }));
     assert.equal(created.code, 0, created.stderr);
@@ -116,7 +116,7 @@ test('configured DB directory resolves relative to the process directory and con
 test('an inline envelope defaults to the nested process working directory', async t => {
     const { root } = await fixture(t);
     const nested = path.join(root, 'project', 'src');
-    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ organization_id, repositories: [] })}`);
+    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ organizationId, repositories: [] })}`);
     await fs.mkdir(nested, { recursive: true });
     const request = payload('object.create', { object: { name: 'shared workspace' } });
     const created = await invoke(nested, [JSON.stringify(request)]);
@@ -130,7 +130,7 @@ test('the project supplies organization identity for an ordinary CRUD envelope',
     const { root } = await fixture(t);
     const result = await invoke(root, [JSON.stringify({ method: 'object.read', database: 'dev', array: 'records' })]);
     assert.equal(result.code, 0, result.stderr);
-    assert.equal(result.data.organization_id, organization_id);
+    assert.equal(result.data.organizationId, organizationId);
     assert.equal(result.data.success, true);
 });
 
@@ -138,12 +138,12 @@ test('global UUID and default disk directory match the server layout', async t =
     const { root } = await fixture(t);
     const global = path.join(root, '.test-home', '.cocreate');
     await fs.mkdir(global, { recursive: true });
-    await fs.writeFile(path.join(global, 'config.js'), `export default ${JSON.stringify({ uuid: organization_id })}`);
+    await fs.writeFile(path.join(global, 'config.js'), `export default ${JSON.stringify({ uuid: organizationId })}`);
     await fs.writeFile(path.join(root, 'CoCreate.config.js'), 'module.exports = { repositories: [] }');
     const result = await invoke(root, [], { method: 'object.create', array: 'records', object: { name: 'global' } });
     assert.equal(result.code, 0, result.stderr);
-    assert.equal(result.data.organization_id, organization_id);
-    await fs.access(path.join(global, 'db', organization_id, 'config.json'));
+    assert.equal(result.data.organizationId, organizationId);
+    await fs.access(path.join(global, 'db', organizationId, 'config.json'));
 });
 
 test('an empty hierarchy bootstraps a key through CRUD with production/app defaults and no Socket credentials', async t => {
@@ -154,7 +154,7 @@ test('an empty hierarchy bootstraps a key through CRUD with production/app defau
     assert.equal(created.code, 0, created.stderr);
     assert.equal(created.data.storage, 'production');
     assert.equal(created.data.database, 'app');
-    assert.equal(created.data.organization_id, organization_id);
+    assert.equal(created.data.organizationId, organizationId);
     assert.equal(created.data.object[0].admin, true);
     assert.equal(created.stdout.includes(key), false);
     const read = await invoke(root, [], { method: 'object.read', array: 'keys', filter: { query: { key } } });
@@ -162,7 +162,7 @@ test('an empty hierarchy bootstraps a key through CRUD with production/app defau
     assert.equal(read.data.object[0]._id, id);
     const { uuid } = created.data.object[0];
     assert.equal(read.data.object[0].uuid, uuid);
-    const files = await fs.readdir(path.join(directory, organization_id), { recursive: true });
+    const files = await fs.readdir(path.join(directory, organizationId), { recursive: true });
     assert.ok(files.includes(path.join(created.data.object[0].parent, 'leaf', Buffer.from(uuid).toString('hex') + '.json')));
     assert.equal(files.includes('production'), false, 'Storage names resolve to ID directories');
 });

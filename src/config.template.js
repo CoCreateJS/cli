@@ -1,6 +1,6 @@
 module.exports = {
 	// Organization and API credentials
-	organization_id: "YOUR_ORGANIZATION_ID",
+	organizationId: "YOUR_ORGANIZATION_ID",
 	key: "YOUR_API_KEY",
 
 	// WebSocket host configuration for different branches

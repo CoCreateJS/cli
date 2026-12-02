@@ -118,8 +118,8 @@ async function main(config = {}, options, sourceConfigSnapshot) {
                     }
                 };
                 
-                // Set initial organization_id and key from environment or placeholders
-                templateConfig.organization_id = process.env.organization_id || "YOUR_ORGANIZATION_ID";
+                // Set initial organizationId and key from environment or placeholders
+                templateConfig.organizationId = process.env.organizationId || "YOUR_ORGANIZATION_ID";
                 templateConfig.key = process.env.key || "YOUR_API_KEY";
                 
                 // Resolve host domain if available from environment variable HOST_DOMAIN

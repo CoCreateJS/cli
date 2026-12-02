@@ -42,12 +42,12 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
             import('@cocreate/config'), import('@cocreate/db')
         ]);
         const defaults = await Config.prompt(
-            { uuid: {}, organization_id: {}, host: {}, db: {} }, true, false, projectConfig.configPath
+            { uuid: {}, organizationId: {}, host: {}, db: {} }, true, false, projectConfig.configPath
         );
-        const uuid = projectConfig.uuid || defaults.uuid || projectConfig.organization_id ||
-            defaults.organization_id || payload.organization_id;
-        const organization_id = payload.organization_id ?? (projectConfig.organization_id || uuid);
-        if (typeof organization_id !== 'string' || !organization_id.trim()) throw new Error('An organization_id is required.');
+        const uuid = projectConfig.uuid || defaults.uuid || projectConfig.organizationId ||
+            defaults.organizationId || payload.organizationId;
+        const organizationId = payload.organizationId ?? (projectConfig.organizationId || uuid);
+        if (typeof organizationId !== 'string' || !organizationId.trim()) throw new Error('An organizationId is required.');
         if (typeof uuid !== 'string' || !uuid.trim()) throw new Error('A platform organization UUID is required.');
 
         const host = typeof projectConfig.host === 'string' ? projectConfig.host : defaults.host;
@@ -61,7 +61,7 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
         });
         let response;
         try {
-            response = await db.execute({ ...payload, organization_id });
+            response = await db.execute({ ...payload, organizationId });
         } finally {
             await db.close();
         }

@@ -56,7 +56,7 @@ flags, both environments are included.
 
 `coc db` accepts the same JSON envelope as `coc send` and uses the local
 CoCreateDB runtime. It uses the platform UUID from CoCreate
-configuration by default. Supply `organization_id` in the envelope to select
+configuration by default. Supply `organizationId` in the envelope to select
 a different organization.
 
 ```bash

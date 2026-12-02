@@ -98,7 +98,7 @@ export async function request(req, res) {
                 host: hostname,
                 organization,
                 urlObject,
-                organization_id: organization.uuid
+                organizationId: organization.uuid
             });
         } else {
             res.writeHead(404, { "Content-Type": "application/json" });
@@ -614,7 +614,7 @@ export async function getApiConfig(data, name) {
  * Dynamically pulls missing server scripts from database configurations and caches to local disk
  */
 export async function fetchScriptFromDatabaseAndSave(name, moduleConfig, dataContext) {
-    const organization_id = dataContext?.organization_id || moduleConfig?.object?.organization_id;
+    const organizationId = dataContext?.organizationId || moduleConfig?.object?.organizationId;
     let queryData = {
         method: "db.object.read",
         host: moduleConfig.object.hostname,
@@ -626,7 +626,7 @@ export async function fetchScriptFromDatabaseAndSave(name, moduleConfig, dataCon
             },
             limit: 1
         },
-        organization_id
+        organizationId
     };
 
     let file = await db.execute(queryData);

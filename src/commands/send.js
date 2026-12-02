@@ -58,7 +58,7 @@ module.exports = async function send(directory, args = []) {
         await socket.init();
         const connection = await Config.prompt(
             {
-                organization_id: { prompt: "Enter your organization_id: " },
+                organizationId: { prompt: "Enter your organizationId: " },
                 host: { prompt: "Enter the host: " },
                 prompt: {
                     prompt: "Choose an authentication option: \n1.apikey\n2.Sign In\n",
