@@ -34,7 +34,7 @@ import { getValueFromObject, objectToSearchParams } from '@cocreate/utils';
 const require = createRequire(import.meta.url);
 
 let server = null;
-let crud = null;
+let db = null;
 const exclusion = { ...require.cache };
 const scriptsDirectory = "./scripts";
 let modulesList = {};
@@ -47,7 +47,7 @@ let modulesList = {};
  */
 export async function init(Server) {
     server = Server;
-    crud = server.crud;
+    db = server.db;
 
     try {
         await fs.mkdir(scriptsDirectory, { recursive: true });
@@ -82,7 +82,7 @@ export async function request(req, res) {
         // Resolve the organization strictly for the webhook context
         let organization;
         try {
-            organization = await crud.getOrganization({ host: hostname });
+            organization = await server.db.getOrganization({ host: hostname });
         } catch (error) {
             res.writeHead(404, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ error: "Organization not found for webhook integration" }));
@@ -98,7 +98,7 @@ export async function request(req, res) {
                 host: hostname,
                 organization,
                 urlObject,
-                organization_id: organization._id
+                organization_id: organization.uuid
             });
         } else {
             res.writeHead(404, { "Content-Type": "application/json" });
@@ -299,10 +299,10 @@ export async function executeScriptWithTimeout(name, data) {
 
             if (modulesList[name].content) {
                 data.apis = await getApiConfig(data, name);
-                data.crud = crud;
+                data.db = db;
                 data = await modulesList[name].content.send(data);
                 delete data.apis;
-                delete data.crud;
+                delete data.db;
             } else return;
         }
 
@@ -565,7 +565,7 @@ export async function processOperator(data, event, operator, context) {
 
         for (let i = 0; i < results.length; i++) {
             results[i] = await processOperators(data, event, results[i]);
-            results[i] = await crud.send(results[i]);
+            results[i] = await db.execute(results[i]);
             if (operator.startsWith("$crud.")) {
                 results[i] = getValueFromObject(operator, operator.substring(6));
             }
@@ -603,7 +603,7 @@ export async function processOperator(data, event, operator, context) {
  * Resolves organization integration configuration variables
  */
 export async function getApiConfig(data, name) {
-    let organization = await crud.getOrganization(data);
+    let organization = await server.db.getOrganization(data);
     if (organization.error) throw new Error(organization.error);
     if (!organization.apis) throw new Error("Missing apis object in organization object");
     if (!organization.apis[name]) throw new Error(`Missing ${name} in organization apis object`);
@@ -629,7 +629,7 @@ export async function fetchScriptFromDatabaseAndSave(name, moduleConfig, dataCon
         organization_id
     };
 
-    let file = await crud.send(queryData);
+    let file = await db.execute(queryData);
     let src;
 
     if (file && file.object && file.object[0]) {

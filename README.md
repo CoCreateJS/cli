@@ -52,21 +52,26 @@ are declarative; the rest are API records. Source comments use
 filter modules and doclets by their `@environment` tags. Without environment
 flags, both environments are included.
 
-## Local CRUD
+## Local database
 
-`coc crud` accepts the same JSON envelope as `coc send` and calls CRUD server
-directly. CRUD server handles storage initialization and routing; the command does
-not open a Socket connection or require an API key or a database directory argument.
+`coc db` accepts the same JSON envelope as `coc send` and uses the local
+CoCreateDB runtime. It uses the platform UUID from CoCreate
+configuration by default. Supply `organization_id` in the envelope to select
+a different organization.
 
 ```bash
-coc crud '{"method":"object.read","organization_id":"5ff747727005da1c272740ab","database":"dev","array":"keys","filter":{"query":{"admin":true},"limit":1}}'
+coc db '{"method":"object.read","array":"files","filter":{"query":{"pathname":"/index.html"},"limit":1}}'
 ```
 
-JSON files and stdin are optional ways to supply that same envelope. Create,
-update, and delete use normal CRUD envelopes too. Results retain CRUD metadata,
-credentials are redacted, and failures exit nonzero. The project configuration can
-supply `organization_id` when the envelope omits it. `coc send` retains its Socket
-behavior and name. Use `coc crud --help` for usage.
+The disk directory defaults to `~/.cocreate/db`. Set `db.path` in CoCreate
+configuration or use `COCREATE_DB_DIRECTORY` to open another directory. Use
+`object: { "uuid": "..." }` for a direct document lookup. Storage and database
+default to `production` and `app` when omitted.
+
+Pass JSON inline, in a file, or on stdin. The command waits for local persistence
+before returning, redacts credentials in the output, and exits nonzero on failure.
+It does not use Socket authorization. Use `coc send` for requests through the
+running server, especially when writing to its live database.
 
 # Table of Contents
 

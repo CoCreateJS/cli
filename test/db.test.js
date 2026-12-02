@@ -5,22 +5,22 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const test = require('node:test');
 const cli = path.resolve(__dirname, '../src/coc.js');
-const organization_id = '5ff747727005da1c272740ab';
+const organization_id = '019fd11122227a998ab2aabbccddeeff';
 
 async function fixture(t) {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'coc-crud-'));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'coc-db-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const directory = path.join(root, 'CoCreateDB');
     await fs.mkdir(directory);
-    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ organization_id, repositories: [], db: { directory } })}`);
+    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ uuid: organization_id, repositories: [], db: { path: directory } })}`);
     return { root, directory };
 }
 
 async function invoke(root, args, input, extraEnv = {}) {
-    const env = { ...process.env, ...extraEnv };
+    const env = { ...process.env, HOME: path.join(root, '.test-home'), ...extraEnv };
     // The command must use the explicit test storage, never a user's active data.
     if (!Object.hasOwn(extraEnv, 'COCREATE_DB_DIRECTORY')) delete env.COCREATE_DB_DIRECTORY;
-    const child = spawn(process.execPath, [cli, 'crud', ...args], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [cli, 'db', ...args], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '', stderr = '';
     child.stdout.on('data', data => stdout += data);
     child.stderr.on('data', data => stderr += data);
@@ -30,17 +30,22 @@ async function invoke(root, args, input, extraEnv = {}) {
     const start = clean.indexOf('{');
     return { code, stdout, stderr, data: start === -1 ? undefined : JSON.parse(clean.slice(start)) };
 }
-const payload = (method, extra = {}) => ({ method, organization_id, database: 'dev', array: 'records', ...extra });
+const payload = (method, extra = {}) => ({
+    method, organization_id, database: 'dev', array: 'records',
+    ...(method === 'object.read' && !extra.object ? { filter: {} } : {}),
+    ...extra
+});
 
 test('actual CLI uses CRUD server for create, indexed read, update, and delete with no API key', async t => {
-    const { root, directory } = await fixture(t);
+    const { root } = await fixture(t);
     const options = [];
-    const id = '6c0000000000000000000002';
-    const created = await invoke(root, options, payload('object.create', { object: { _id: id, score: 1, name: "User's record" } }));
+    const created = await invoke(root, options, payload('object.create', { object: { score: 1, name: "User's record" } }));
     assert.equal(created.code, 0, created.stderr);
     assert.equal(created.data.success, true);
     assert.equal(created.data.storage, 'production', 'The result must pass through CRUD dispatch');
-    const updated = await invoke(root, options, payload('object.update', { object: { _id: id, $inc: { score: 2 } } }));
+    const { uuid } = created.data.object[0];
+    assert.match(uuid, /^[a-f0-9]{32}$/);
+    const updated = await invoke(root, options, payload('object.update', { object: { uuid, $inc: { score: 2 } } }));
     assert.equal(updated.code, 0, updated.stderr);
     const read = await invoke(root, options, payload('object.read', { apikey: 'deliberately-invalid-key', filter: { query: { score: 3 } } }));
     assert.equal(read.code, 0, read.stderr);
@@ -48,7 +53,7 @@ test('actual CLI uses CRUD server for create, indexed read, update, and delete w
     assert.equal(read.data.object[0].name, "User's record");
     assert.equal(read.data.apikey, '[redacted]');
     assert.equal(read.stdout.includes('deliberately-invalid-key'), false);
-    const deleted = await invoke(root, options, payload('object.delete', { object: { _id: id } }));
+    const deleted = await invoke(root, options, payload('object.delete', { object: { uuid } }));
     assert.equal(deleted.code, 0, deleted.stderr);
     const empty = await invoke(root, options, payload('object.read'));
     assert.equal(empty.data.object.length, 0);
@@ -72,7 +77,7 @@ for (const [name, input, args, expected] of [
     ['malformed JSON', '{"key":"secret-that-must-not-be-echoed",', [], /valid JSON/],
     ['non-object envelope', [], [], /JSON object/],
     ['non-CRUD method', { method: 'workflow.example' }, [], /supported CRUD method/],
-    ['driver failure', payload('object.read', { database: ['dev', 'other'] }), [], undefined]
+    ['database failure', payload('object.read', { organization_id: 'unknown-tenant' }), [], undefined]
 ]) {
     test(`failure returns nonzero: ${name}`, async t => {
         const { root } = await fixture(t);
@@ -91,7 +96,7 @@ test('environment directory and help work without Socket credentials', async t =
     assert.equal(read.code, 0, read.stderr);
     const help = await invoke(root, ['--help']);
     assert.equal(help.code, 0);
-    assert.match(help.stdout, /Usage: coc crud/);
+    assert.match(help.stdout, /Usage: coc db/);
 });
 
 
@@ -129,13 +134,16 @@ test('the project supplies organization identity for an ordinary CRUD envelope',
     assert.equal(result.data.success, true);
 });
 
-test('standalone DB defaults to the process working directory', async t => {
-    const { root, directory } = await fixture(t);
-    await fs.rename(directory, path.join(root, 'unused'));
-    await fs.writeFile(path.join(root, 'CoCreate.config.js'), `module.exports = ${JSON.stringify({ organization_id, repositories: [] })}`);
-    const result = await invoke(root, [], payload('object.create', { object: { name: 'standalone' } }));
+test('global UUID and default disk directory match the server layout', async t => {
+    const { root } = await fixture(t);
+    const global = path.join(root, '.test-home', '.cocreate');
+    await fs.mkdir(global, { recursive: true });
+    await fs.writeFile(path.join(global, 'config.js'), `export default ${JSON.stringify({ uuid: organization_id })}`);
+    await fs.writeFile(path.join(root, 'CoCreate.config.js'), 'module.exports = { repositories: [] }');
+    const result = await invoke(root, [], { method: 'object.create', array: 'records', object: { name: 'global' } });
     assert.equal(result.code, 0, result.stderr);
-    await fs.access(path.join(root, organization_id));
+    assert.equal(result.data.organization_id, organization_id);
+    await fs.access(path.join(global, 'db', organization_id, 'config.json'));
 });
 
 test('an empty hierarchy bootstraps a key through CRUD with production/app defaults and no Socket credentials', async t => {
@@ -152,7 +160,9 @@ test('an empty hierarchy bootstraps a key through CRUD with production/app defau
     const read = await invoke(root, [], { method: 'object.read', array: 'keys', filter: { query: { key } } });
     assert.equal(read.code, 0, read.stderr);
     assert.equal(read.data.object[0]._id, id);
-    const files = await fs.readdir(path.join(directory, organization_id, 'storages'), { recursive: true });
-    assert.ok(files.some(file => file.endsWith(`objects/${id}.json`)));
+    const { uuid } = created.data.object[0];
+    assert.equal(read.data.object[0].uuid, uuid);
+    const files = await fs.readdir(path.join(directory, organization_id), { recursive: true });
+    assert.ok(files.includes(path.join(created.data.object[0].parent, 'leaf', Buffer.from(uuid).toString('hex') + '.json')));
     assert.equal(files.includes('production'), false, 'Storage names resolve to ID directories');
 });

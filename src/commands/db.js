@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-const usage = `Usage: coc crud [JSON | request.json]
+const usage = `Usage: coc db [JSON | request.json]
 With no argument, reads the same JSON envelope as coc send from stdin.
 Calls CRUD with CoCreateDB's local directory and persistence config, without Socket authorization.`;
 
@@ -18,12 +18,12 @@ function stringifyResponse(response) {
 }
 
 /**
- * Execute a local CRUD envelope through CRUD server without a Socket connection.
- * @name crud
+ * Execute a local database envelope without a Socket connection.
+ * @name db
  * @kind function
  * @environment server
  */
-module.exports = async function crud(repositories, args = [], projectConfig = {}) {
+module.exports = async function db(repositories, args = [], projectConfig = {}) {
     if (args.includes('--help') || args.includes('-h')) {
         process.stdout.write(`${usage}\n`);
         return [];
@@ -38,18 +38,33 @@ module.exports = async function crud(repositories, args = [], projectConfig = {}
         if (!/^(storage|database|array|index|object)\.(create|read|update|delete)$/.test(payload.method)) {
             throw new Error('The envelope requires a supported CRUD method, such as object.read.');
         }
-        const organization_id = payload.organization_id || projectConfig.organization_id;
-        if (typeof organization_id !== 'string' || !organization_id.trim()) throw new Error('An organization_id is required.');
-        const [{ default: Crud }, { CoCreateDB }] = await Promise.all([
-            import('@cocreate/crud/server'), import('@cocreate/db')
+        const [{ default: Config }, { default: DB }] = await Promise.all([
+            import('@cocreate/config'), import('@cocreate/db')
         ]);
-        const host = typeof payload.host === 'string' ? payload.host :
-            typeof projectConfig.host === 'string' ? projectConfig.host : undefined;
-        const db = await CoCreateDB.initLocal({ config: projectConfig, prompt: false });
-        const instance = await Crud.init(undefined, { config: {
-            ...projectConfig, organization_id, host
-        }, db });
-        const response = await instance.send({ ...payload, organization_id });
+        const defaults = await Config.prompt(
+            { uuid: {}, organization_id: {}, host: {}, db: {} }, true, false, projectConfig.configPath
+        );
+        const uuid = projectConfig.uuid || defaults.uuid || projectConfig.organization_id ||
+            defaults.organization_id || payload.organization_id;
+        const organization_id = payload.organization_id ?? (projectConfig.organization_id || uuid);
+        if (typeof organization_id !== 'string' || !organization_id.trim()) throw new Error('An organization_id is required.');
+        if (typeof uuid !== 'string' || !uuid.trim()) throw new Error('A platform organization UUID is required.');
+
+        const host = typeof projectConfig.host === 'string' ? projectConfig.host : defaults.host;
+        const dbConfig = projectConfig.db ?? defaults.db ?? {};
+        const directory = process.env.COCREATE_DB_DIRECTORY ||
+            dbConfig.path || dbConfig.basePath || dbConfig.directory;
+        // Opening an existing local database must never clear disk-cache storage.
+        const mode = dbConfig.mode === 'disk-cache' ? 'disk-first' : dbConfig.mode;
+        const db = await DB.init({ uuid, host }, {
+            config: dbConfig, basePath: directory, mode
+        });
+        let response;
+        try {
+            response = await db.execute({ ...payload, organization_id });
+        } finally {
+            await db.close();
+        }
         process.stdout.write(`${stringifyResponse(response)}\n`);
         if (!response || response.success === false ||
             (Array.isArray(response.error) ? response.error.length : response.error)) process.exitCode = 1;
@@ -57,7 +72,7 @@ module.exports = async function crud(repositories, args = [], projectConfig = {}
     } catch (error) {
         // JSON parser errors can contain fragments of a credential-bearing input.
         const message = error instanceof SyntaxError ? 'The envelope must contain valid JSON.' : error.message;
-        console.error(`CRUD failed: ${message}`);
+        console.error(`DB failed: ${message}`);
         process.exitCode = 1;
         return [];
     }

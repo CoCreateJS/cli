@@ -56,7 +56,6 @@
     "@cocreate/utils": "^2.0.2",
     "@google/genai": "2.15.0",
     "@cocreate/socket": "^3.0.0",
-    "@cocreate/crud": "^2.0.4",
-    "@cocreate/db": "^0.0.0-development"
+    "@cocreate/db": "^1.1.0"
   }
 }

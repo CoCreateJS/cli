@@ -6,7 +6,9 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { createRequire } = require('node:module');
 const test = require('node:test');
-const { Server: WebSocketServer } = createRequire(require.resolve('@cocreate/socket'))('ws');
+const socketEntry = require.resolve('@cocreate/socket');
+const socketRequire = createRequire(socketEntry);
+const { Server: WebSocketServer } = socketRequire('ws');
 const exec = promisify(execFile);
 const cli = path.resolve(__dirname, '../src/coc.js');
 
@@ -25,6 +27,9 @@ test('coc upload stays quiet for an empty upload config', async (t) => {
 
 for (const denied of [false, true]) {
     test(`coc upload receives ${denied ? 'errors' : 'confirmation'} with broadcastSender false`, async (t) => {
+        const { decodeSegments, encodeSegments } = await import(socketRequire.resolve('@cocreate/coson'));
+        const { receiveSocketSegment, releaseSocketSegments, sendSocketSegments } = await import(path.resolve(path.dirname(socketEntry), 'transport.js'));
+        const send = (socket, value) => sendSocketSegments(socket, encodeSegments(value, { operators: false }));
         const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
         t.after(async () => {
             for (const socket of server.clients) socket.terminate();
@@ -37,33 +42,48 @@ for (const denied of [false, true]) {
             let ready = false;
             const timer = setTimeout(() => {
                 ready = true;
-                socket.send(JSON.stringify({ method: 'connect', connectedKey: '/test' }));
+                void send(socket, { method: 'connect', connectedKey: '/test' });
             }, 50);
             socket.on('close', () => clearTimeout(timer));
-            socket.on('message', (payload) => {
+            const receiver = {};
+            socket.on('message', (payload, isBinary) => {
                 if (!ready) {
                     earlyRequests++;
                     return;
                 }
-                const data = JSON.parse(payload);
+                const complete = receiveSocketSegment(receiver, payload, isBinary);
+                if (!complete) return;
+                const data = decodeSegments(complete, { operators: false });
+                releaseSocketSegments(receiver, complete);
                 requests.push(data);
-                socket.send(JSON.stringify({
+                void send(socket, {
                     ...data,
                     broadcastSender: false,
                     ...(denied ? { error: 'write denied' } : { object: [{ _id: 'saved' }] })
-                }));
+                });
             });
         });
         const cwd = workspace(t, {
             organization_id: 'test', apikey: 'test',
             host: `ws://127.0.0.1:${server.address().port}`,
-            directories: [{ entry: './src', object: { src: '{{source}}' } }]
+            directories: [
+                { entry: './src', object: { src: '{{source}}' } },
+                ...(!denied ? [{ entry: './seed', $data: '' }] : [])
+            ]
         });
         fs.mkdirSync(path.join(cwd, 'src'));
         fs.writeFileSync(path.join(cwd, 'src', 'example.txt'), 'example');
         fs.writeFileSync(path.join(cwd, 'src', 'second.txt'), 'second');
         fs.mkdirSync(path.join(cwd, 'src', 'nested'));
         fs.writeFileSync(path.join(cwd, 'src', 'nested', 'third.txt'), 'third');
+        const uuid = '019fd11122227a998ab2aabbccddeeff';
+        if (!denied) {
+            fs.mkdirSync(path.join(cwd, 'seed'));
+            fs.writeFileSync(path.join(cwd, 'seed', 'README.md'), 'Seed instructions');
+            fs.writeFileSync(path.join(cwd, 'seed', 'data.json'), JSON.stringify({
+                method: 'object.update', array: 'seed', upsert: true, object: [{ uuid }, { _id: 'legacy' }]
+            }));
+        }
         let result;
         try {
             result = await exec(process.execPath, [cli, 'upload'], { cwd, timeout: 3000 });
@@ -74,12 +94,17 @@ for (const denied of [false, true]) {
             result = error;
         }
         assert.equal(earlyRequests, 0);
-        assert.equal(requests.length, 4);
-        assert.equal(new Set(requests.map(request => request.uuid)).size, 4);
+        assert.equal(requests.length, denied ? 4 : 6);
+        assert.equal(new Set(requests.map(request => request.uuid)).size, requests.length);
         assert.equal(requests[0].method, 'object.update');
         assert.equal(requests[0].object.src, 'example');
         assert.doesNotMatch(result.stdout, /Uploading|Upload complete|Still waiting/);
-        if (!denied) assert.equal(result.stdout.trim().split('\n').length, 4);
+        if (!denied) {
+            assert.equal(result.stdout.trim().split('\n').length, 5);
+            const seed = requests.filter(request => request.array === 'seed');
+            assert.deepEqual(seed.map(request => request.object), [{ uuid }, { _id: 'legacy' }]);
+            assert.ok(seed.every(request => request.upsert));
+        }
         if (denied) assert.doesNotMatch(result.stdout, /Uploaded:/);
         else assert.match(result.stdout, /Uploaded:/);
     });
