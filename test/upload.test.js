@@ -81,7 +81,7 @@ for (const denied of [false, true]) {
             fs.mkdirSync(path.join(cwd, 'seed'));
             fs.writeFileSync(path.join(cwd, 'seed', 'README.md'), 'Seed instructions');
             fs.writeFileSync(path.join(cwd, 'seed', 'data.json'), JSON.stringify({
-                method: 'object.update', array: 'seed', upsert: true, object: [{ uuid }, { _id: 'legacy' }]
+                method: 'db.object.update', array: 'seed', upsert: true, object: [{ uuid }, { _id: 'legacy' }]
             }));
         }
         let result;
@@ -96,7 +96,7 @@ for (const denied of [false, true]) {
         assert.equal(earlyRequests, 0);
         assert.equal(requests.length, denied ? 4 : 6);
         assert.equal(new Set(requests.map(request => request.uuid)).size, requests.length);
-        assert.equal(requests[0].method, 'object.update');
+        assert.equal(requests[0].method, 'db.object.update');
         assert.equal(requests[0].object.src, 'example');
         assert.doesNotMatch(result.stdout, /Uploading|Upload complete|Still waiting/);
         if (!denied) {

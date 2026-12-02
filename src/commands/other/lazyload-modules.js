@@ -616,7 +616,7 @@ export async function getApiConfig(data, name) {
 export async function fetchScriptFromDatabaseAndSave(name, moduleConfig, dataContext) {
     const organization_id = dataContext?.organization_id || moduleConfig?.object?.organization_id;
     let queryData = {
-        method: "object.read",
+        method: "db.object.read",
         host: moduleConfig.object.hostname,
         array: moduleConfig.array,
         filter: {

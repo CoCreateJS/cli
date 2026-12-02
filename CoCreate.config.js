@@ -323,6 +323,10 @@ module.exports = {
             "path": "../web-share",
             "repo": "github.com/CoCreateJS/web-share.git"
         },
+        "worker": {
+            "path": "../worker",
+            "repo": "github.com/CoCreateJS/worker.git"
+        },
         "workflow": {
             "path": "../workflow",
             "repo": "github.com/CoCreateJS/workflow.git",
