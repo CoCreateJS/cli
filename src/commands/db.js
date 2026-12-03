@@ -35,8 +35,8 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
         catch (error) { if (!['ENOENT', 'ENAMETOOLONG', 'ENOTDIR', 'EINVAL'].includes(error.code)) throw error; }
         const payload = JSON.parse(input);
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('The envelope must be a JSON object.');
-        if (!/^(storage|database|array|index|object)\.(create|read|update|delete)$/.test(payload.method)) {
-            throw new Error('The envelope requires a supported CRUD method, such as object.read.');
+        if (!/^db\.(storage|database|array|index|object)\.(create|read|update|delete)$/.test(payload.execute)) {
+            throw new Error('The envelope requires a supported CRUD execute operation, such as db.object.read.');
         }
         const [{ default: Config }, { default: DB }] = await Promise.all([
             import('@cocreate/config'), import('@cocreate/db')

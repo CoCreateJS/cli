@@ -116,11 +116,11 @@ export async function request(req, res) {
  */
 export async function executeEndpoint(data) {
     try {
-        if (!data.method || !data.endpoint) {
+        if (!data.execute || !data.endpoint) {
             throw new Error("Request missing 'method' or 'endpoint'.");
         }
 
-        let name = data.method.split(".")[0];
+        let name = data.execute.split(".")[0];
         let method = data.endpoint.split(" ")[0].toUpperCase();
 
         let apiConfig = await getApiConfig(data, name);
@@ -346,7 +346,7 @@ export async function executeScriptWithTimeout(name, data) {
  */
 export async function api(config, data) {
     try {
-        const methodPath = data.method.split(".");
+        const methodPath = data.execute.split(".");
         const name = methodPath.shift();
 
         const apis = await getApiConfig(data, name);
@@ -407,7 +407,7 @@ export async function api(config, data) {
             }
         }
 
-        data[name] = await executeMethod(data.method, methodPath, instance, params);
+        data[name] = await executeMethod(data.execute, methodPath, instance, params);
         return data;
     } catch (error) {
         data.error = error.message;
@@ -453,10 +453,10 @@ export async function webhooks(config, data, name) {
 
         let parameters, method;
 
-        if (webhook.authenticate && webhook.authenticate.method) {
-            method = webhook.authenticate.method;
-        } else if (apis.authenticate && apis.authenticate.method) {
-            method = apis.authenticate.method;
+        if (webhook.authenticate && webhook.authenticate.execute) {
+            method = webhook.authenticate.execute;
+        } else if (apis.authenticate && apis.authenticate.execute) {
+            method = apis.authenticate.execute;
         } else {
             throw new Error(`Webhook ${name} authenticate method is not defined`);
         }
@@ -583,7 +583,7 @@ export async function processOperator(data, event, operator, context) {
         return await processOperators(data, event, result);
     } else if (operator.startsWith("$api")) {
         context = await processOperators(data, event, context);
-        let name = context.method.split(".")[0];
+        let name = context.execute.split(".")[0];
         result = executeScriptWithTimeout(name, context);
         if (operator.startsWith("$api.")) {
             result = getValueFromObject(event, operator.substring(5));
@@ -616,7 +616,7 @@ export async function getApiConfig(data, name) {
 export async function fetchScriptFromDatabaseAndSave(name, moduleConfig, dataContext) {
     const organizationId = dataContext?.organizationId || moduleConfig?.object?.organizationId;
     let queryData = {
-        method: "db.object.read",
+        execute: "db.object.read",
         host: moduleConfig.object.hostname,
         array: moduleConfig.array,
         filter: {

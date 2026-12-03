@@ -60,7 +60,7 @@ configuration by default. Supply `organizationId` in the envelope to select
 a different organization.
 
 ```bash
-coc db '{"method":"object.read","array":"files","filter":{"query":{"pathname":"/index.html"},"limit":1}}'
+coc db '{"execute":"object.read","array":"files","filter":{"query":{"pathname":"/index.html"},"limit":1}}'
 ```
 
 The disk directory defaults to `~/.cocreate/db`. Set `db.path` in CoCreate

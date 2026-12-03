@@ -30,9 +30,9 @@ async function invoke(root, args, input, extraEnv = {}) {
     const start = clean.indexOf('{');
     return { code, stdout, stderr, data: start === -1 ? undefined : JSON.parse(clean.slice(start)) };
 }
-const payload = (method, extra = {}) => ({
-    method, organizationId, database: 'dev', array: 'records',
-    ...(method === 'object.read' && !extra.object ? { filter: {} } : {}),
+const payload = (execute, extra = {}) => ({
+    execute, organizationId, database: 'dev', array: 'records',
+    ...(execute === 'object.read' && !extra.object ? { filter: {} } : {}),
     ...extra
 });
 
@@ -76,7 +76,7 @@ test('file and inline JSON inputs preserve paths, apostrophes, and credential re
 for (const [name, input, args, expected] of [
     ['malformed JSON', '{"key":"secret-that-must-not-be-echoed",', [], /valid JSON/],
     ['non-object envelope', [], [], /JSON object/],
-    ['non-CRUD method', { method: 'workflow.example' }, [], /supported CRUD method/],
+    ['non-CRUD method', { execute: 'workflow.example' }, [], /supported CRUD method/],
     ['database failure', payload('object.read', { organizationId: 'unknown-tenant' }), [], undefined]
 ]) {
     test(`failure returns nonzero: ${name}`, async t => {
@@ -128,7 +128,7 @@ test('an inline envelope defaults to the nested process working directory', asyn
 
 test('the project supplies organization identity for an ordinary CRUD envelope', async t => {
     const { root } = await fixture(t);
-    const result = await invoke(root, [JSON.stringify({ method: 'object.read', database: 'dev', array: 'records' })]);
+    const result = await invoke(root, [JSON.stringify({ execute: 'object.read', database: 'dev', array: 'records' })]);
     assert.equal(result.code, 0, result.stderr);
     assert.equal(result.data.organizationId, organizationId);
     assert.equal(result.data.success, true);
@@ -140,7 +140,7 @@ test('global UUID and default disk directory match the server layout', async t =
     await fs.mkdir(global, { recursive: true });
     await fs.writeFile(path.join(global, 'config.js'), `export default ${JSON.stringify({ uuid: organizationId })}`);
     await fs.writeFile(path.join(root, 'CoCreate.config.js'), 'module.exports = { repositories: [] }');
-    const result = await invoke(root, [], { method: 'object.create', array: 'records', object: { name: 'global' } });
+    const result = await invoke(root, [], { execute: 'object.create', array: 'records', object: { name: 'global' } });
     assert.equal(result.code, 0, result.stderr);
     assert.equal(result.data.organizationId, organizationId);
     await fs.access(path.join(global, 'db', organizationId, 'config.json'));
@@ -150,14 +150,14 @@ test('an empty hierarchy bootstraps a key through CRUD with production/app defau
     const { root, directory } = await fixture(t);
     const id = '6c0000000000000000000008';
     const key = 'temporary-bootstrap-fixture';
-    const created = await invoke(root, [], { method: 'object.create', array: 'keys', object: { _id: id, key, admin: true, status: 'active' } });
+    const created = await invoke(root, [], { execute: 'object.create', array: 'keys', object: { _id: id, key, admin: true, status: 'active' } });
     assert.equal(created.code, 0, created.stderr);
     assert.equal(created.data.storage, 'production');
     assert.equal(created.data.database, 'app');
     assert.equal(created.data.organizationId, organizationId);
     assert.equal(created.data.object[0].admin, true);
     assert.equal(created.stdout.includes(key), false);
-    const read = await invoke(root, [], { method: 'object.read', array: 'keys', filter: { query: { key } } });
+    const read = await invoke(root, [], { execute: 'object.read', array: 'keys', filter: { query: { key } } });
     assert.equal(read.code, 0, read.stderr);
     assert.equal(read.data.object[0]._id, id);
     const { uuid } = created.data.object[0];

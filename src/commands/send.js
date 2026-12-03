@@ -49,7 +49,7 @@ module.exports = async function send(directory, args = []) {
         if (!payload || Array.isArray(payload) || typeof payload !== "object") {
             throw new Error("The envelope must be a JSON object.");
         }
-        if (!payload.method) throw new Error("The envelope requires a method.");
+        if (!payload.execute) throw new Error("The envelope requires an execute operation.");
 
         const [{ default: Config }, { SocketClient: socket }] = await Promise.all([
             import("@cocreate/config"),
