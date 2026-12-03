@@ -74,10 +74,6 @@ module.exports = {
                 "fs/webpack"
             ]
         },
-        "badging": {
-            "path": "../badging",
-            "repo": "github.com/CoCreateJS/badging.git"
-        },
         "cache": {
             "path": "../cache",
             "repo": "github.com/CoCreateJS/cache.git"
