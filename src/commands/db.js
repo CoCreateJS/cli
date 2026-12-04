@@ -42,13 +42,13 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
             import('@cocreate/config'), import('@cocreate/db')
         ]);
         const defaults = await Config.prompt(
-            { uuid: {}, organizationId: {}, host: {}, db: {} }, true, false, projectConfig.configPath
+            { organizationId: {}, host: {}, db: {} }, true, false, projectConfig.configPath
         );
-        const uuid = projectConfig.uuid || defaults.uuid || projectConfig.organizationId ||
-            defaults.organizationId || payload.organizationId;
-        const organizationId = payload.organizationId ?? (projectConfig.organizationId || uuid);
+        const platformOrganizationId = projectConfig.organizationId || defaults.organizationId || payload.organizationId;
+        const organizationId = payload.organizationId ?? platformOrganizationId;
         if (typeof organizationId !== 'string' || !organizationId.trim()) throw new Error('An organizationId is required.');
-        if (typeof uuid !== 'string' || !uuid.trim()) throw new Error('A platform organization UUID is required.');
+        if (typeof platformOrganizationId !== 'string' || !platformOrganizationId.trim())
+            throw new Error('A platform organizationId is required.');
 
         const host = typeof projectConfig.host === 'string' ? projectConfig.host : defaults.host;
         const dbConfig = projectConfig.db ?? defaults.db ?? {};
@@ -56,7 +56,7 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
             dbConfig.path || dbConfig.basePath || dbConfig.directory;
         // Opening an existing local database must never clear disk-cache storage.
         const mode = dbConfig.mode === 'disk-cache' ? 'disk-first' : dbConfig.mode;
-        const db = await DB.init({ uuid, host }, {
+        const db = await DB.init({ organizationId: platformOrganizationId, host }, {
             config: dbConfig, basePath: directory, mode
         });
         let response;
