@@ -555,7 +555,7 @@ export async function processOperator(data, event, operator, context) {
         return getValueFromObject(data.req, operator.substring(1));
     } else if (operator.startsWith("$rawBody")) {
         return getValueFromObject(data, operator.substring(1));
-    } else if (operator.startsWith("$crud")) {
+    } else if (operator === "$db.execute") {
         let results = context;
         let isObject = false;
         if (!Array.isArray(results)) {
@@ -566,9 +566,6 @@ export async function processOperator(data, event, operator, context) {
         for (let i = 0; i < results.length; i++) {
             results[i] = await processOperators(data, event, results[i]);
             results[i] = await db.execute(results[i]);
-            if (operator.startsWith("$crud.")) {
-                results[i] = getValueFromObject(operator, operator.substring(6));
-            }
             results[i] = await processOperators(data, event, results[i]);
         }
 
