@@ -1,3 +1,31 @@
+# [3.0.0](https://github.com/CoCreateJS/cli/compare/v2.1.2...v3.0.0) (2026-12-04)
+
+
+* feat!: use camelCase identity fields ([593c603](https://github.com/CoCreateJS/cli/commit/593c603ea54610ade856d84abcec546db4014737))
+
+
+### Bug Fixes
+
+* align CRUD methods with DB namespace ([1471f04](https://github.com/CoCreateJS/cli/commit/1471f0454d1530f8726cc5da15345217dedfe848))
+* **cli:** use platform organizationId for database access ([ed9b3a2](https://github.com/CoCreateJS/cli/commit/ed9b3a27213aac0c70281f1377377f34d2b52d16))
+* register endpoint handlers on the server event interface ([e32fb71](https://github.com/CoCreateJS/cli/commit/e32fb714a5f00e4a223628605c08fe49951f3655))
+* replace @cocreate/ast with @cocreate/evaluate in documentation rendering ([5178219](https://github.com/CoCreateJS/cli/commit/5178219611a1c27f107b82f547546c0259567375))
+* standardize execute database payloads ([649d087](https://github.com/CoCreateJS/cli/commit/649d087c2ec004330155f288ca6c14f3ed689d4a))
+* update server dependencies and database behavior ([e1500b1](https://github.com/CoCreateJS/cli/commit/e1500b106f667d5550b49c3f42a14a00649e6997))
+
+
+### Features
+
+* add agent and mcp repositories to configuration; update evaluate import ([b9ef2ff](https://github.com/CoCreateJS/cli/commit/b9ef2ff07b23749b28f3ab8f492f01b78d14645a))
+* add local CRUD command ([a971f05](https://github.com/CoCreateJS/cli/commit/a971f0578153b9194a2e288cb8a7c775c10b58af))
+* enhance workspace mapping to discover local CoCreate packages for transitive linking ([ba2184c](https://github.com/CoCreateJS/cli/commit/ba2184c60f3d7f0ad69f4d323496e89ff72808f4))
+* replace CRUD command with DB command ([2a9aa67](https://github.com/CoCreateJS/cli/commit/2a9aa6746c486d8f3155c5403442b42c317de1c4))
+
+
+### BREAKING CHANGES
+
+* Replace organization_id and user_id contracts with organizationId and userId.
+
 ## [2.1.2](https://github.com/CoCreateJS/cli/compare/v2.1.1...v2.1.2) (2026-11-07)
 
 
