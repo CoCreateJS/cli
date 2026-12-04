@@ -49,13 +49,13 @@
   },
   "dependencies": {
     "@cocreate/certificates": "^1.11.0",
-    "@cocreate/config": "^2.0.1",
-    "@cocreate/docs": "^2.0.0",
-    "@cocreate/evaluate": "^1.0.0",
-    "@cocreate/file": "^2.0.1",
-    "@cocreate/utils": "^2.0.2",
+    "@cocreate/config": "^2.0.2",
+    "@cocreate/docs": "^2.0.1",
+    "@cocreate/evaluate": "^2.0.0",
+    "@cocreate/file": "^2.0.2",
+    "@cocreate/utils": "^2.0.3",
     "@google/genai": "2.15.0",
-    "@cocreate/socket": "^3.0.0",
+    "@cocreate/socket": "^3.0.1",
     "@cocreate/db": "^1.1.0"
   }
 }
