@@ -1,5 +1,12 @@
 #!/usr/bin/env node
 
+// Report the CLI version before loading configuration or command handlers.
+const argv = process.argv.slice(2);
+if (argv[0] === "--version" || argv[0] === "-v") {
+	console.log(require("../package.json").version);
+	process.exit(0);
+}
+
 // Import necessary modules for path operations, file system operations, and more
 const path = require("path");
 const readline = require("readline");
@@ -12,9 +19,6 @@ const fsp = require('fs').promises;
 
 // Configuration object for storing options
 let config = {};
-
-// Extract arguments from the command line input
-const argv = process.argv.slice(2);
 
 // Define available command-line options
 const availableOptions = {

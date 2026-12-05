@@ -6,39 +6,39 @@ const exec = util.promisify(require("node:child_process").exec); // Promisified 
 const createSpinner = require("../spinner"); // Import custom spinner module
 
 // Initialize variables to use throughout the module update process
-let pathList = [], // Array to store paths to package.json files
-	item = {}, // Object to store the latest versions of modules
+let manifestPaths = [], // Array to store paths to package.json files
+	latestRanges = {}, // Latest published CoCreate dependency ranges
 	failed = []; // Array to track any failures that occur
 
-let promiseMap = new Map(); // A map to cache promises for fetching versions
+let versionRequests = new Map(); // A map to cache promises for fetching versions
 
 /**
- * Updates module versions across multiple repositories.
+ * Updates CoCreate dependency ranges across configured repositories.
  * @param {Array} repos - An array of repository objects containing `absolutePath`.
  * @param {Object} args - Additional arguments for the update process (not used here but passed for potential future use).
  * @returns {Promise<Array>} - Resolves with the list of failed update attempts.
  */
 module.exports = async function update(repos, args) {
-	pathList = repos.map((o) => path.resolve(o.absolutePath, "package.json"));
+	manifestPaths = repos.map((o) => path.resolve(o.absolutePath, "package.json"));
 
 	// Start a spinner to indicate progress
 	const spinner = createSpinner({
-		prefix: "Waiting for all versions to be fetched"
+		prefix: "Fetching latest published CoCreate dependency versions"
 	});
 
 	// Trigger version fetching for each package.json path
-	for (let filePath of pathList) {
-		getVersions(filePath);
+	for (let filePath of manifestPaths) {
+		fetchLatestVersions(filePath);
 	}
 
 	// Await the resolution of all version fetching promises
-	await Promise.all(promiseMap.values());
+	await Promise.all(versionRequests.values());
 
-	// Populate the 'item' object with fetched versions
-	for (let [key, promise] of promiseMap) {
+	// Build caret ranges from fetched registry versions
+	for (let [key, promise] of versionRequests) {
 		const version = await promise;
 		if (version) {
-			item[key] = `^${version}`;
+			latestRanges[key] = `^${version}`;
 		}
 	}
 
@@ -46,11 +46,11 @@ module.exports = async function update(repos, args) {
 	spinner.end();
 
 	// Update each package.json with new version data
-	for (let filePath of pathList) {
-		updateVersion(filePath);
+	for (let filePath of manifestPaths) {
+		updateDependencyRanges(filePath);
 	}
 
-	console.log("Completed updating modules to their latest versions.");
+	console.log("Completed updating CoCreate dependency ranges.");
 	return failed;
 };
 
@@ -58,7 +58,7 @@ module.exports = async function update(repos, args) {
  * Fetches the latest versions of dependencies listed in a package.json file.
  * @param {string} filePath - The path to the package.json file.
  */
-function getVersions(filePath) {
+function fetchLatestVersions(filePath) {
 	if (fs.existsSync(filePath)) {
 		let object = require(filePath); // Load JSON content
 		const dependencies = object.dependencies || {}; // Current dependencies
@@ -68,7 +68,7 @@ function getVersions(filePath) {
 		// Iterate over each dependency
 		for (const key of Object.keys(allDependencies)) {
 			// Check and process only @cocreate/ prefixed packages
-			if (key.startsWith("@cocreate/") && !promiseMap.has(key)) {
+			if (key.startsWith("@cocreate/") && !versionRequests.has(key)) {
 				const promise = exec(`npm view ${key} version`)
 					.then((versionObj) => versionObj.stdout.trim())
 					.catch((error) => {
@@ -78,13 +78,13 @@ function getVersions(filePath) {
 						);
 						return null;
 					});
-				promiseMap.set(key, promise);
+				versionRequests.set(key, promise);
 			}
 		}
 	} else {
 		const errorMessage = `Path doesn't exist: ${filePath}`;
 		failed.push({
-			name: "get version",
+			name: "fetch dependency versions",
 			error: errorMessage
 		});
 		console.error(errorMessage);
@@ -95,7 +95,7 @@ function getVersions(filePath) {
  * Updates the package.json file with the latest module versions.
  * @param {string} filePath - The path to the package.json file.
  */
-function updateVersion(filePath) {
+function updateDependencyRanges(filePath) {
 	if (fs.existsSync(filePath)) {
 		delete require.cache[require.resolve(filePath)];
 		const object = require(filePath);
@@ -111,7 +111,7 @@ function updateVersion(filePath) {
 			for (let key of Object.keys(allDependencies)) {
 				if (!key.startsWith("@cocreate/")) continue;
 				const currentVersion = allDependencies[key];
-				const latestVersion = item[key];
+				const latestVersion = latestRanges[key];
 
 				if (latestVersion && latestVersion !== currentVersion) {
 					if (dependencies[key]) {
@@ -123,16 +123,16 @@ function updateVersion(filePath) {
 
 					updated = true;
 					console.log(
-						`Updated ${key} from ${currentVersion} to ${latestVersion}.`
+						`Updated ${key} from ${currentVersion} to ${latestVersion} in ${filePath}.`
 					);
 				} else {
 					if (latestVersion === null) {
 						console.log(
-							`Could not update ${key}: Failed to fetch the latest version.`
+							`Could not update ${key}: failed to fetch its latest published version.`
 						);
 					} else {
 						console.log(
-							`Skipped updating ${key}, already at the latest version: ${currentVersion}.`
+							`Skipped ${key}; its dependency range is already current: ${currentVersion}.`
 						);
 					}
 				}
@@ -146,7 +146,7 @@ function updateVersion(filePath) {
 	} else {
 		const errorMessage = `Path doesn't exist: ${filePath}`;
 		failed.push({
-			name: "update version",
+			name: "update dependency ranges",
 			error: errorMessage
 		});
 		console.error(errorMessage);

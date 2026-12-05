@@ -25,7 +25,23 @@ module.exports = { config }
 
 /**
  *
- * @name bump
+ * @name update
+ * @kind member
+ * @public
+ * @environment server
+ */
+
+/**
+ *
+ * @name version
+ * @kind member
+ * @public
+ * @environment server
+ */
+
+/**
+ *
+ * @name outdated
  * @kind member
  * @public
  * @environment server
