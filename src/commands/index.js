@@ -9,14 +9,6 @@ module.exports = { config }
 
 /**
  *
- * @name acme
- * @kind member
- * @public
- * @environment server
- */
-
-/**
- *
  * @name branch
  * @kind member
  * @public
