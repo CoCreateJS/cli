@@ -1,16 +1,19 @@
 {
   "name": "@cocreate/cli",
   "version": "3.0.0",
-  "description": "Polyrepo management bash CLI tool. Run all git commands and yarn commands on multiple repositories. Also includes a few custom macros for cloning, installing, etc.",
+  "description": "CoCreate polyrepo CLI for configuring and managing repositories, with cross-repository Git and package commands plus tools for linking, cloning, documentation, database access, and project automation.",
   "keywords": [
+    "javascript",
+    "nodejs",
     "cli",
-    "low-code",
-    "realtime",
-    "realtime-framework",
-    "collaboration",
-    "shared-editing",
-    "html5-framework",
-    "javascript-framework"
+    "polyrepo",
+    "git",
+    "package-manager",
+    "developer-tools",
+    "repository-management",
+    "automation",
+    "configuration",
+    "cocreatejs"
   ],
   "publishConfig": {
     "access": "public"
@@ -48,7 +51,6 @@
     "coc": "src/coc.js"
   },
   "dependencies": {
-    "@cocreate/certificates": "^1.11.0",
     "@cocreate/config": "^2.0.2",
     "@cocreate/db": "^1.1.0",
     "@cocreate/docs": "^2.0.1",
