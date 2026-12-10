@@ -1,6 +1,6 @@
 {
   "name": "@cocreate/cli",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "CoCreate polyrepo CLI for configuring and managing repositories, with cross-repository Git and package commands plus tools for linking, cloning, documentation, database access, and project automation.",
   "keywords": [
     "javascript",
