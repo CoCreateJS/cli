@@ -51,13 +51,13 @@
     "coc": "src/coc.js"
   },
   "dependencies": {
-    "@cocreate/config": "^3.0.0",
-    "@cocreate/db": "^2.0.0",
-    "@cocreate/docs": "^3.0.0",
-    "@cocreate/evaluate": "^2.0.0",
+    "@cocreate/config": "^3.0.1",
+    "@cocreate/db": "^2.1.0",
+    "@cocreate/docs": "^3.0.1",
+    "@cocreate/evaluate": "^2.0.1",
     "@cocreate/file": "^3.0.0",
-    "@cocreate/socket": "^4.0.0",
-    "@cocreate/utils": "^3.0.0",
+    "@cocreate/socket": "^4.1.0",
+    "@cocreate/utils": "^3.1.0",
     "@google/genai": "2.15.0",
     "semver": "^7.8.6"
   }
