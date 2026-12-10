@@ -1,3 +1,15 @@
+# [3.1.0](https://github.com/CoCreateJS/cli/compare/v3.0.0...v3.1.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* update dependencies and release automation ([8315ab5](https://github.com/CoCreateJS/cli/commit/8315ab50f83452ac8a24a1f09a85e17d80e2453f))
+
+
+### Features
+
+* **cli:** add package version commands ([2a60c60](https://github.com/CoCreateJS/cli/commit/2a60c60a1aa0cdfb9d1c6e35b5afcf7d97088ea5))
+
 # [3.0.0](https://github.com/CoCreateJS/cli/compare/v2.1.2...v3.0.0) (2026-12-04)
 
 
