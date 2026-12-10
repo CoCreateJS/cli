@@ -25,6 +25,7 @@ function stringifyResponse(response) {
     const sensitiveKeys = new Set([
         "apikey",
         "api_key",
+        "key",
         "password",
         "token",
         "authorization"
@@ -61,9 +62,9 @@ module.exports = async function send(directory, args = []) {
                 organizationId: { prompt: "Enter your organizationId: " },
                 host: { prompt: "Enter the host: " },
                 prompt: {
-                    prompt: "Choose an authentication option: \n1.apikey\n2.Sign In\n",
+                    prompt: "Choose an authentication option: \n1.apiKey\n2.Sign In\n",
                     choices: {
-                        1: { apikey: { prompt: "Enter your apikey: " } },
+                        1: { apiKey: { prompt: "Enter your apiKey: " } },
                         2: {
                             email: { prompt: "Enter your email: " },
                             password: { prompt: "Enter your password: " }

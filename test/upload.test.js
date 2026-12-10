@@ -64,7 +64,7 @@ for (const denied of [false, true]) {
             });
         });
         const cwd = workspace(t, {
-            organizationId: 'test', apikey: 'test',
+            organizationId: 'test', apiKey: 'test',
             host: `ws://127.0.0.1:${server.address().port}`,
             directories: [
                 { entry: './src', object: { src: '{{source}}' } },

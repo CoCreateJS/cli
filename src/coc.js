@@ -124,7 +124,7 @@ async function main(config = {}, options, sourceConfigSnapshot) {
                 
                 // Set initial organizationId and key from environment or placeholders
                 templateConfig.organizationId = process.env.organizationId || "YOUR_ORGANIZATION_ID";
-                templateConfig.key = process.env.key || "YOUR_API_KEY";
+                templateConfig.apiKey = process.env.apiKey || "YOUR_API_KEY";
                 
                 // Resolve host domain if available from environment variable HOST_DOMAIN
                 if (process.env.host_domain) {

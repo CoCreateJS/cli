@@ -47,11 +47,11 @@ test('actual CLI uses CRUD server for create, indexed read, update, and delete w
     assert.match(uuid, /^[a-f0-9]{32}$/);
     const updated = await invoke(root, options, payload('object.update', { object: { uuid, $inc: { score: 2 } } }));
     assert.equal(updated.code, 0, updated.stderr);
-    const read = await invoke(root, options, payload('object.read', { apikey: 'deliberately-invalid-key', filter: { query: { score: 3 } } }));
+    const read = await invoke(root, options, payload('object.read', { apiKey: 'deliberately-invalid-key', filter: { query: { score: 3 } } }));
     assert.equal(read.code, 0, read.stderr);
     assert.equal(read.data.object[0].score, 3);
     assert.equal(read.data.object[0].name, "User's record");
-    assert.equal(read.data.apikey, '[redacted]');
+    assert.equal(read.data.apiKey, '[redacted]');
     assert.equal(read.stdout.includes('deliberately-invalid-key'), false);
     const deleted = await invoke(root, options, payload('object.delete', { object: { uuid } }));
     assert.equal(deleted.code, 0, deleted.stderr);
