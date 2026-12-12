@@ -79,3 +79,18 @@ module.exports = async function gitClone(repos, args) {
 
     return failed;
 };
+
+module.exports.help = function () {
+    return {
+        description: "Clone missing repositories defined in the project configuration.",
+        usage: "coc clone",
+        arguments: [],
+        options: [],
+        examples: ["coc clone"],
+        notes: [
+            "Existing repository paths and the current working directory are skipped.",
+            "Repository URLs and destination paths are obtained from the project configuration.",
+            "No command-specific arguments or options are currently supported."
+        ]
+    };
+};
