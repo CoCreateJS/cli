@@ -92,3 +92,25 @@ module.exports = async function interfaceCommand(repos = [], args = [], config =
 };
 
 module.exports.selectModule = selectModule;
+
+module.exports.help = function () {
+	return {
+		description: "Extract programmatic API and declarative interfaces from configured project documentation as JSON.",
+		usage: "coc interface [--api | --declarative] [--client] [--server]",
+		arguments: [],
+		options: [
+			{ name: "--api", description: "Return programmatic API interfaces only." },
+			{ name: "--declarative", description: "Return declarative attribute interfaces only." },
+			{ name: "--client", description: "Include client-side interfaces." },
+			{ name: "--server", description: "Include server-side interfaces." }
+		],
+		examples: ["coc interface", "coc interface --api --server", "coc interface --declarative --client", "coc interface --client --server"],
+		notes: [
+			"Returns both API and declarative interfaces by default.",
+			"--api and --declarative are mutually exclusive.",
+			"Both environments are included by default; --client and --server can be combined.",
+			"Environment filtering uses module and doclet environment metadata.",
+			"Unknown options and positional arguments are rejected."
+		]
+	};
+};
