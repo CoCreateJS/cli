@@ -68,3 +68,21 @@ module.exports = async function del(directory, args) {
 		}
 	}
 };
+
+module.exports.help = function () {
+    return {
+        description: "Delete remote files or directories using the configured CoCreate file service.",
+        usage: "coc delete [target ...]",
+        arguments: [
+            { name: "target", description: "Remote database file or directory path. Multiple targets are supported." }
+        ],
+        options: [],
+        examples: ["coc delete /images/obsolete.png"],
+        notes: [
+            "Without a target, derives the remote path from the current directory relative to the project root, removing the leading src directory.",
+            "Explicit targets are normalized to remote paths beginning with a slash.",
+            "Deletion is destructive and the current implementation does not prompt for confirmation.",
+            "Requires project configuration and a file service exposing deleteFiles."
+        ]
+    };
+};
