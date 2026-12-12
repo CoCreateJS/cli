@@ -38,7 +38,7 @@ if (isHelp(helpArguments[0]) || isHelp(helpArguments[1])) {
 // Import necessary modules for path operations, file system operations, and more
 const path = require("path");
 const readline = require("readline");
-const execute = require("./execute");
+const execute = require("./core/execute");
 const addMeta = require("./core/addMeta");
 const cloneConfig = require("./core/cloneConfig");
 const { color } = require("./core/fonts");

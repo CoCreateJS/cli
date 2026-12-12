@@ -1,11 +1,11 @@
 const path = require("path");
 const fs = require("fs");
-const spawn = require("./core/spawn");
+const spawn = require("./spawn");
 const util = require("node:util");
 const exec = util.promisify(require("node:child_process").exec);
-const { getConfig } = require("./core/getConfig");
+const { getConfig } = require("./getConfig");
 
-const { color } = require("./core/fonts");
+const { color } = require("./fonts");
 
 module.exports = async function execute(command, config, sourceConfig = config, commandArguments) {
     let failed = [];
@@ -20,7 +20,7 @@ module.exports = async function execute(command, config, sourceConfig = config, 
         filename += ".js";
     }
 
-    let predefined = path.resolve(__dirname, "commands", filename);
+    let predefined = path.resolve(__dirname, "../commands", filename);
     let isPredefined = fs.existsSync(predefined);
     if (isPredefined && commandArguments) args = commandArguments.slice(1);
     let repositories = [];
