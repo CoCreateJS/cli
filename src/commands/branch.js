@@ -118,3 +118,14 @@ module.exports = async function branch(directory, args) {
     }
 
 }
+
+module.exports.help = function () {
+    return {
+        description: "Reserved for database branching; currently disabled.",
+        usage: "coc branch",
+        arguments: [],
+        options: [],
+        examples: [],
+        notes: ["This command currently returns without performing any operation."]
+    };
+};
