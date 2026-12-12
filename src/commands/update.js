@@ -152,3 +152,20 @@ function updateDependencyRanges(filePath) {
 		console.error(errorMessage);
 	}
 }
+
+module.exports.help = function () {
+	return {
+		description: "Update configured CoCreate dependency ranges to the latest published versions.",
+		usage: "coc update",
+		arguments: [],
+		options: [],
+		examples: ["coc update"],
+		notes: [
+			"Checks @cocreate/ packages in dependencies and devDependencies using npm registry lookups.",
+			"Rewrites differing dependency ranges in package.json to caret ranges based on the latest published versions.",
+			"Can replace non-registry references such as workspace, file or link dependencies.",
+			"Does not install packages or update lockfiles directly.",
+			"No command-specific arguments or options are used."
+		]
+	};
+};
