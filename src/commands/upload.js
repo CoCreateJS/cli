@@ -9,7 +9,7 @@ const file = fileModule && fileModule.default ? fileModule.default : fileModule;
 const path = require("path");
 const fs = require("fs");
 const { getConfig } = require("../core/getConfig");
-const translate = require("./other/translate");
+const translate = require("../other/translate");
 
 module.exports = async function upload(directory, args) {
     if (args && !Array.isArray(args)) args = [args];
