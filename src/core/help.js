@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 function discoverCommands() {
-    return fs.readdirSync(__dirname, { withFileTypes: true })
+    return fs.readdirSync(path.join(__dirname, "../commands"), { withFileTypes: true })
         .filter(entry => entry.isFile() && entry.name.endsWith(".js") &&
             entry.name !== "index.js" && !entry.name.startsWith("-"))
         .map(entry => entry.name.slice(0, -3))
@@ -10,7 +10,7 @@ function discoverCommands() {
 }
 
 function getHelp(name) {
-    const command = require(path.join(__dirname, name + ".js"));
+    const command = require(path.join(__dirname, "../commands", name + ".js"));
     if (typeof command.help !== "function") return null;
     return command.help();
 }

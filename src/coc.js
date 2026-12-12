@@ -18,7 +18,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 const isHelp = value => value === "--help" || value === "-h";
 if (isHelp(helpArguments[0]) || isHelp(helpArguments[1])) {
-    const help = require("./commands/--help");
+    const help = require("./core/help");
     const name = isHelp(helpArguments[0]) ? helpArguments[1] : helpArguments[0];
     const globalHelp = isHelp(helpArguments[0]);
     if (globalHelp || help.discoverCommands().includes(name)) {
