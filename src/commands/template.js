@@ -221,3 +221,26 @@ module.exports.isExcluded = isExcluded;
 module.exports.isIncluded = isIncluded;
 module.exports.resolvePatterns = resolvePatterns;
 module.exports.processRule = processRule;
+
+module.exports.help = function () {
+    return {
+        description: "Copy files from configured template entry directories to their output directories.",
+        usage: "coc template [--clean] [--dry-run | -n] [--verbose | -v]",
+        arguments: [],
+        options: [
+            { name: "--clean", description: "Remove configured output directories before copying, subject to path safety checks." },
+            { name: "--dry-run, -n", description: "Preview selected files and requested cleanup without modifying the filesystem." },
+            { name: "--verbose, -v", description: "Report excluded and skipped entries." }
+        ],
+        examples: ["coc template", "coc template --clean", "coc template --clean --dry-run --verbose"],
+        notes: [
+            "Reads the template array in CoCreate.config.js; each rule requires entry and output paths.",
+            "Resolves entry and output relative to the configuration directory.",
+            "Optional include and exclude arrays select paths relative to the entry directory; they are not glob patterns.",
+            "Preserves relative file paths, skips symbolic links and replaces existing destination files.",
+            "Without --clean, unrelated existing output files are retained.",
+            "Cleanup rejects filesystem roots, outputs containing the configuration directory and outputs overlapping template entry directories.",
+            "Unknown options and positional arguments are rejected."
+        ]
+    };
+};
