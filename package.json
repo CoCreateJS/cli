@@ -45,7 +45,6 @@
     "type": "GitHub Sponsors ❤",
     "url": "https://github.com/sponsors/CoCreateJS"
   },
-
   "bin": {
     "coc": "src/index.js"
   },
@@ -57,7 +56,6 @@
     "@cocreate/file": "^3.1.0",
     "@cocreate/socket": "^4.1.1",
     "@cocreate/utils": "^3.1.1",
-    "@google/genai": "2.15.0",
-    "semver": "^7.8.6"
+    "@google/genai": "2.15.0"
   }
 }

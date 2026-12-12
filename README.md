@@ -95,7 +95,7 @@ The CoCreate-specific commands below are the current command collection, not a f
 | `download` | Download remote files or directories. | `coc download [target ...] [--site] [--destination <path>]` |
 | `interface` | Discover machine-readable API and declarative interfaces. | `coc interface [--api or --declarative] [--client] [--server]` |
 | `link` | Link local packages and workspace dependencies. | `coc link [--package-manager or --symlink]` |
-| `outdated` | Report outdated CoCreate dependency ranges. | `coc outdated` |
+| `outdated` | Report declared CoCreate versions that differ from the latest published versions. | `coc outdated` |
 | `send` | Send a JSON execution envelope to a CoCreate server. | `coc send payload.json` |
 | `template` | Copy configured template files to output directories. | `coc template [--clean] [--dry-run] [--verbose]` |
 | `update` | Update CoCreate dependency ranges in package manifests. | `coc update` |
@@ -115,7 +115,7 @@ coc update
 coc version
 ```
 
-Configuration keys are dynamic and passed to `Config.prompt()`. Linking defaults to direct symlinks for node_modules-based package managers; Yarn Plug'n'Play uses root-level package-manager linking. Direct linking can replace existing package entries. Outdated checks declared ranges against the registry; update rewrites CoCreate dependency ranges and can replace local dependency references. Neither command installs packages or directly updates lockfiles. The version command reads local manifests; `coc --version` reports the CLI version instead.
+Configuration keys are dynamic and passed to `Config.prompt()`. Linking defaults to direct symlinks for node_modules-based package managers; Yarn Plug'n'Play uses root-level package-manager linking. Direct linking can replace existing package entries. Outdated compares declared versions against the latest registry versions, ignoring leading caret and tilde prefixes; update rewrites CoCreate dependency ranges and can replace local dependency references. Neither command installs packages or directly updates lockfiles. The version command reads local manifests; `coc --version` reports the CLI version instead.
 
 ### Documentation and interface discovery
 

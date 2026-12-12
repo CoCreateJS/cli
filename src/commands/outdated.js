@@ -1,13 +1,12 @@
 const path = require("path");
 const util = require("node:util");
 const execFile = util.promisify(require("node:child_process").execFile);
-const semver = require("semver");
 const createSpinner = require("../core/spinner");
 
 const latestVersionRequests = new Map();
 
 /**
- * Lists configured repositories whose CoCreate dependency ranges do not include
+ * Lists configured repositories whose declared CoCreate versions differ from
  * the latest published version.
  * @param {Array<Object>} repos - Configured repositories with resolved paths.
  * @returns {Promise<Array<Object>>} Registry lookup failures.
@@ -73,28 +72,8 @@ module.exports = async function outdated(repos) {
 			continue;
 		}
 
-		let includesLatest;
-		if (semver.validRange(item.current)) {
-			includesLatest = semver.satisfies(item.latestVersion.version, item.current);
-		} else {
-			try {
-				const currentResult = await execFile("npm", [
-					"view",
-					`${item.dependency}@${item.current}`,
-					"version",
-					"--json"
-				]);
-				includesLatest = parseVersion(currentResult.stdout) === item.latestVersion.version;
-			} catch (error) {
-				failed.push({
-					name: item.dependency,
-					error: error.stderr?.trim() || error.message
-				});
-				continue;
-			}
-		}
-
-		if (!includesLatest) {
+		const current = item.current.replace(/^[~^]/, "");
+		if (current !== item.latestVersion.version) {
 			outdatedPackages.push({
 				package: item.packageName,
 				dependency: item.dependency,
@@ -108,7 +87,7 @@ module.exports = async function outdated(repos) {
 	if (outdatedPackages.length) {
 		console.table(outdatedPackages);
 	} else if (!failed.length) {
-		console.log("All configured CoCreate dependency ranges include the latest published versions.");
+		console.log("All configured CoCreate dependency versions match the latest published versions.");
 	}
 
 	for (const failure of failed) {
@@ -134,16 +113,16 @@ function parseVersion(output) {
 
 module.exports.help = function () {
 	return {
-		description: "Report configured CoCreate dependency ranges that do not include the latest published versions.",
+		description: "Report declared CoCreate dependency versions that differ from the latest published versions.",
 		usage: "coc outdated",
 		arguments: [],
 		options: [],
 		examples: ["coc outdated"],
 		notes: [
 			"Checks @cocreate/ packages in dependencies and devDependencies.",
-			"Uses npm registry lookups and compares published versions against declared dependency ranges, not installed versions.",
+			"Uses npm registry lookups and compares declared versions, ignoring leading caret and tilde prefixes, not installed versions.",
 			"Skips workspace, file, link, git+ and HTTP(S) dependency references.",
-			"Reports outdated ranges in a table and registry lookup failures separately.",
+			"Reports version differences in a table and registry lookup failures separately.",
 			"Does not modify package.json or install updates."
 		]
 	};
