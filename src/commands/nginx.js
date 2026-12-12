@@ -20,3 +20,22 @@ module.exports = async function nginx(repos, args) {
 		return failed;
 	}
 };
+
+module.exports.help = function () {
+	return {
+		description: "Create or delete Nginx server configurations using @cocreate/nginx.",
+		usage: "coc nginx [create | delete] [args ...]",
+		arguments: [
+			{ name: "create", description: "Create a server configuration (default action)." },
+			{ name: "delete", description: "Delete a server configuration." },
+			{ name: "args", description: "Arguments forwarded to the selected @cocreate/nginx operation." }
+		],
+		options: [],
+		examples: ["coc nginx create <args>", "coc nginx delete <args>"],
+		notes: [
+			"With no arguments, performs no operation.",
+			"When the first argument is neither create nor delete, forwards all arguments to createServer.",
+			"Operation-specific arguments and options are handled by @cocreate/nginx."
+		]
+	};
+};
