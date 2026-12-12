@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
-const getPackageManager = require("../src/getPackageManager");
+const getPackageManager = require("../src/core/getPackageManager");
 const { getLinkStrategy } = require("../src/commands/link");
 
 function workspace(files) {

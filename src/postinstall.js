@@ -6,7 +6,7 @@ const readline = require("readline");
 const util = require("node:util");
 const exec = util.promisify(require("node:child_process").exec);
 
-const getPackageManager = require("./getPackageManager.js");
+const getPackageManager = require("./core/getPackageManager.js");
 const getOS = require("./core/getOS");
 
 /**
