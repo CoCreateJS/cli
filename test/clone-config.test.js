@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const addMeta = require("../src/addMeta");
+const addMeta = require("../src/core/addMeta");
 const cloneConfig = require("../src/core/cloneConfig");
 
 test("cloneConfig isolates nested config data from runtime mutations", () => {

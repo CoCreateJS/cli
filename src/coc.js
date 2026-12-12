@@ -39,7 +39,7 @@ if (isHelp(helpArguments[0]) || isHelp(helpArguments[1])) {
 const path = require("path");
 const readline = require("readline");
 const execute = require("./execute");
-const addMeta = require("./addMeta");
+const addMeta = require("./core/addMeta");
 const cloneConfig = require("./core/cloneConfig");
 const { color } = require("./fonts");
 const { getConfig } = require("./getConfig");
