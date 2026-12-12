@@ -131,3 +131,20 @@ function parseVersion(output) {
 	const parsed = JSON.parse(output);
 	return Array.isArray(parsed) ? parsed[parsed.length - 1] : parsed;
 }
+
+module.exports.help = function () {
+	return {
+		description: "Report configured CoCreate dependency ranges that do not include the latest published versions.",
+		usage: "coc outdated",
+		arguments: [],
+		options: [],
+		examples: ["coc outdated"],
+		notes: [
+			"Checks @cocreate/ packages in dependencies and devDependencies.",
+			"Uses npm registry lookups and compares published versions against declared dependency ranges, not installed versions.",
+			"Skips workspace, file, link, git+ and HTTP(S) dependency references.",
+			"Reports outdated ranges in a table and registry lookup failures separately.",
+			"Does not modify package.json or install updates."
+		]
+	};
+};
