@@ -1,6 +1,6 @@
 const path = require("path");
 const fs = require("fs");
-const spawn = require("./spawn");
+const spawn = require("./core/spawn");
 const util = require("node:util");
 const exec = util.promisify(require("node:child_process").exec);
 const { getConfig } = require("./core/getConfig");

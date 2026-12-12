@@ -1,4 +1,4 @@
-const spawn = require("../spawn");
+const spawn = require("../core/spawn");
 const path = require("path");
 const fs = require("fs");
 const getPackageManager = require("../getPackageManager");
