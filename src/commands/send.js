@@ -85,3 +85,24 @@ module.exports = async function send(directory, args = []) {
         process.exit(1);
     }
 };
+
+module.exports.help = function () {
+    return {
+        description: "Send a JSON execution envelope to a CoCreate server through its socket client.",
+        usage: "coc send [JSON | file]",
+        arguments: [
+            { name: "JSON", description: "A JSON object containing an execute operation." },
+            { name: "file", description: "Path to a JSON envelope file, relative to the current directory or absolute." }
+        ],
+        options: [],
+        examples: ["coc send '{\"execute\":\"read\"}'", "coc send payload.json", "cat payload.json | coc send"],
+        notes: [
+            "Reads the envelope from stdin when no arguments are supplied.",
+            "Requires CoCreate.config.js and connection settings for organizationId, host and authentication.",
+            "Supports API key authentication or email and password sign-in.",
+            "Envelope fields override connection settings when names overlap.",
+            "Writes the JSON response to stdout, omitting recognized sensitive field names.",
+            "Exits with status 0 on completion or 1 on a caught error."
+        ]
+    };
+};
