@@ -132,3 +132,25 @@ module.exports = async function upload(directory, args) {
         }
     }
 };
+
+module.exports.help = function () {
+    return {
+        description: "Upload local files or directories using the configured CoCreate file service.",
+        usage: "coc upload [path ...] [--watch | -w] [--translate | -t]",
+        arguments: [
+            { name: "path", description: "Local file or directory path. Defaults to the current working directory." }
+        ],
+        options: [
+            { name: "--watch, -w", description: "Recursively watch a directory and upload changed or newly created files." },
+            { name: "--translate, -t", description: "Enable the translation handler during uploads." }
+        ],
+        examples: ["coc upload", "coc upload ./src", "coc upload ./src --watch", "coc upload ./src --translate"],
+        notes: [
+            "Without watch mode, processes each supplied path separately using its resolved project configuration.",
+            "Watch mode monitors one resolved directory and does not perform an initial full upload.",
+            "Watch mode ignores CoCreate.config.js changes and debounces events per filename.",
+            "Remote deletion is not synchronized when local files are removed.",
+            "Requires a resolvable CoCreate.config.js."
+        ]
+    };
+};
