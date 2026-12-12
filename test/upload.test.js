@@ -10,7 +10,7 @@ const socketEntry = require.resolve('@cocreate/socket');
 const socketRequire = createRequire(socketEntry);
 const { Server: WebSocketServer } = socketRequire('ws');
 const exec = promisify(execFile);
-const cli = path.resolve(__dirname, '../src/coc.js');
+const cli = path.resolve(__dirname, '../src/index.js');
 
 function workspace(t, config) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'coc-cli-upload-'));

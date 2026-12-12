@@ -22,7 +22,7 @@
     "postinstall": "node src/postinstall.js",
     "test": "node --test",
     "automated": "nodejs src/commands/fs/automated.js",
-    "update": "node src/coc.js update",
+    "update": "node src/index.js update",
     "config": "nodejs src/commands/fs/config.js",
     "contribution": "nodejs src/commands/fs/contribution.js",
     "manual": "nodejs src/commands/fs/manual.js",
@@ -45,9 +45,9 @@
     "type": "GitHub Sponsors ❤",
     "url": "https://github.com/sponsors/CoCreateJS"
   },
-  "main": "src/commands/index.js",
+
   "bin": {
-    "coc": "src/coc.js"
+    "coc": "src/index.js"
   },
   "dependencies": {
     "@cocreate/config": "^3.0.1",

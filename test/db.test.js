@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const test = require('node:test');
-const cli = path.resolve(__dirname, '../src/coc.js');
+const cli = path.resolve(__dirname, '../src/index.js');
 const organizationId = '019fd11122227a998ab2aabbccddeeff';
 
 async function fixture(t) {

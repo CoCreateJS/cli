@@ -7,7 +7,7 @@ const { promisify } = require("node:util");
 const test = require("node:test");
 
 const exec = promisify(execFile);
-const cli = path.resolve(__dirname, "../src/coc.js");
+const cli = path.resolve(__dirname, "../src/index.js");
 
 function writePackage(root, name) {
     fs.mkdirSync(root, { recursive: true });
