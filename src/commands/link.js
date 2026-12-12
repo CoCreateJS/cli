@@ -2,7 +2,7 @@ const spawn = require("../core/spawn");
 const path = require("path");
 const fs = require("fs");
 const getPackageManager = require("../getPackageManager");
-const getOS = require("../getOS");
+const getOS = require("../core/getOS");
 
 const { isWindows } = getOS();
 

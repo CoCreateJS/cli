@@ -7,7 +7,7 @@ const util = require("node:util");
 const exec = util.promisify(require("node:child_process").exec);
 
 const getPackageManager = require("./getPackageManager.js");
-const getOS = require("./getOS");
+const getOS = require("./core/getOS");
 
 /**
  * Prompts user for yes/no input
