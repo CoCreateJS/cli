@@ -8,7 +8,7 @@ const file = fileModule && fileModule.default ? fileModule.default : fileModule;
 // sudo sysctl -p
 const path = require("path");
 const fs = require("fs");
-const { getConfig } = require("../getConfig");
+const { getConfig } = require("../core/getConfig");
 const translate = require("./other/translate");
 
 module.exports = async function upload(directory, args) {

@@ -42,7 +42,7 @@ const execute = require("./execute");
 const addMeta = require("./core/addMeta");
 const cloneConfig = require("./core/cloneConfig");
 const { color } = require("./fonts");
-const { getConfig } = require("./getConfig");
+const { getConfig } = require("./core/getConfig");
 const fsp = require('fs').promises;
 
 // Configuration object for storing options

@@ -3,7 +3,7 @@ const fs = require("fs");
 const spawn = require("./spawn");
 const util = require("node:util");
 const exec = util.promisify(require("node:child_process").exec);
-const { getConfig } = require("./getConfig");
+const { getConfig } = require("./core/getConfig");
 
 const { color } = require("./fonts");
 

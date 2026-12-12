@@ -1,7 +1,7 @@
 const file = require("@cocreate/file/node");
 const path = require("path");
 const fs = require("fs");
-const { getConfig } = require("../getConfig");
+const { getConfig } = require("../core/getConfig");
 
 module.exports = async function download(directory, args) {
 	if (args && !Array.isArray(args)) args = [args];
