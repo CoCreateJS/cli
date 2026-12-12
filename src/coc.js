@@ -7,6 +7,34 @@ if (argv[0] === "--version" || argv[0] === "-v") {
 	process.exit(0);
 }
 
+// Resolve native help before loading configuration or repository handlers.
+const helpArguments = [];
+for (let i = 0; i < argv.length; i++) {
+    if (["--directory", "-d", "--config", "-c"].includes(argv[i])) {
+        i++;
+    } else if (!["--self", "-s"].includes(argv[i])) {
+        helpArguments.push(argv[i]);
+    }
+}
+const isHelp = value => value === "--help" || value === "-h";
+if (isHelp(helpArguments[0]) || isHelp(helpArguments[1])) {
+    const help = require("./commands/--help");
+    const name = isHelp(helpArguments[0]) ? helpArguments[1] : helpArguments[0];
+    const globalHelp = isHelp(helpArguments[0]);
+    if (globalHelp || help.discoverCommands().includes(name)) {
+        try {
+            if (!help(name)) {
+                console.error("Unknown native command: " + name);
+                process.exitCode = 1;
+            }
+        } catch (error) {
+            console.error("Help unavailable: " + error.message);
+            process.exitCode = 1;
+        }
+        return;
+    }
+}
+
 // Import necessary modules for path operations, file system operations, and more
 const path = require("path");
 const readline = require("readline");
