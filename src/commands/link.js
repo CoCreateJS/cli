@@ -440,3 +440,23 @@ function getLinkStrategy(manager, args = []) {
 }
 
 module.exports.getLinkStrategy = getLinkStrategy;
+
+module.exports.help = function () {
+    return {
+        description: "Link configured local packages and their workspace dependencies.",
+        usage: "coc link [--package-manager | --symlink]",
+        arguments: [],
+        options: [
+            { name: "--package-manager", description: "Use the detected package manager's linking commands." },
+            { name: "--symlink", description: "Force direct symlinking when the detected package manager uses node_modules." }
+        ],
+        examples: ["coc link", "coc link --package-manager", "coc link --symlink"],
+        notes: [
+            "Defaults to direct symlinking for node_modules-based package managers and package-manager linking otherwise.",
+            "If both flags are supplied, --package-manager takes precedence.",
+            "Skips missing repositories, the current workspace in the repository loop, and repositories excluding link.",
+            "Direct linking can replace existing package entries in node_modules.",
+            "Yarn Plug'n'Play uses workspace-root linking without recursive sibling dependency linking."
+        ]
+    };
+};
