@@ -127,7 +127,7 @@ async function main(config = {}, options, sourceConfigSnapshot) {
                     `${color.yellow}CoCreate.config.js not found. Generating a new one...${color.reset}`
                 );
 
-                const templatePath = path.resolve(__dirname, './config.template.js');
+                const templatePath = path.resolve(__dirname, './core/config.template.js');
                 let templateConfig;
                 try {
                     templateConfig = require(templatePath);
