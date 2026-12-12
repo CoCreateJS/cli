@@ -122,3 +122,22 @@ async function copyStorage(storage) {
 		);
 	}
 }
+
+module.exports.help = function () {
+	return {
+		description: "Copy configured storage adapter builds into the current workspace's storage directory.",
+		usage: "coc storage [--watch]",
+		arguments: [],
+		options: [
+			{ name: "--watch, -w", description: "Watch existing source files and copy them again when they change." }
+		],
+		examples: ["coc storage", "coc storage --watch", "coc storage -w"],
+		notes: [
+			"Uses config.storages or falls back to storage repositories in config.modules.",
+			"Copies dist/<name>.js to storage/<name>.js relative to the current working directory for the destination.",
+			"Creates the destination storage directory and replaces existing destination files.",
+			"Watch mode performs an initial copy and then watches existing source files for change events.",
+			"Does not build storage adapters or watch for new source files."
+		]
+	};
+};
