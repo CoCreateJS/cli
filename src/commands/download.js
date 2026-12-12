@@ -92,3 +92,23 @@ module.exports = async function download(directory, args) {
 		}
 	}
 };
+
+module.exports.help = function () {
+    return {
+        description: "Download remote files or directories using the configured CoCreate file service.",
+        usage: "coc download [target ...] [--site] [--destination <path>]",
+        arguments: [
+            { name: "target", description: "Remote database file or directory path. Multiple targets are supported." }
+        ],
+        options: [
+            { name: "--site", description: "Include the remote root (/) as a download target." },
+            { name: "--destination <path>", description: "Set the local destination, resolved relative to the current working directory." }
+        ],
+        examples: ["coc download", "coc download /images", "coc download --site --destination ./backup"],
+        notes: [
+            "Without targets or --site, derives the remote path from the current directory relative to the project root, removing the leading src directory.",
+            "Explicit targets are normalized to remote paths beginning with a slash.",
+            "Requires project configuration and a file service exposing download."
+        ]
+    };
+};
