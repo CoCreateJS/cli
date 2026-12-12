@@ -41,7 +41,7 @@ const readline = require("readline");
 const execute = require("./execute");
 const addMeta = require("./core/addMeta");
 const cloneConfig = require("./core/cloneConfig");
-const { color } = require("./fonts");
+const { color } = require("./core/fonts");
 const { getConfig } = require("./core/getConfig");
 const fsp = require('fs').promises;
 

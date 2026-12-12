@@ -5,7 +5,7 @@ const util = require("node:util");
 const exec = util.promisify(require("node:child_process").exec);
 const { getConfig } = require("./core/getConfig");
 
-const { color } = require("./fonts");
+const { color } = require("./core/fonts");
 
 module.exports = async function execute(command, config, sourceConfig = config, commandArguments) {
     let failed = [];
