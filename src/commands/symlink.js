@@ -151,3 +151,20 @@ async function getSymlinkTargetPath(symlinkPath) {
 }
 
 // module.exports = { symlink }
+
+module.exports.help = function () {
+	return {
+		description: "Share the current workspace's node_modules directory with configured repositories through directory symlinks.",
+		usage: "coc symlink",
+		arguments: [],
+		options: [],
+		examples: ["coc symlink"],
+		notes: [
+			"Runs the configured package manager install for repositories with install enabled and for the current repository if its node_modules is missing.",
+			"Links other repositories' node_modules directories to the current working directory's node_modules.",
+			"Warning: can recursively remove existing node_modules directories before creating symlinks.",
+			"Includes a safeguard for certain existing CoCreateJS symlink targets.",
+			"Does not use command-specific arguments or options."
+		]
+	};
+};
