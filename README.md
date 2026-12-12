@@ -58,18 +58,21 @@ The engine and its command collection are separate concerns:
 
 ```text
 src/
-  coc.js                 CLI entry point
-  execute.js             Native/external command dispatcher
-  getConfig.js           Configuration discovery
-  addMeta.js             Repository metadata
-  cloneConfig.js         Configuration cloning
-  config.template.js     Default configuration template
-  fonts.js               Terminal styling
-  spinner.js             Terminal animations
-  spawn.js               Promise-based process execution
+  index.js               CLI executable entry point
+  postinstall.js         Installation lifecycle script
+  core/
+    execute.js           Native/external command dispatcher
+    getConfig.js         Configuration discovery
+    addMeta.js           Repository metadata
+    cloneConfig.js       Configuration cloning
+    config.template.js   Default configuration template
+    fonts.js             Terminal styling
+    spinner.js           Terminal animations
+    spawn.js             Promise-based process execution
+    help.js              Command discovery and help
+    getOS.js             Operating system detection
+    getPackageManager.js Package manager detection
   commands/
-    --help.js            Command discovery and help
-    index.js             Package entry point
     config.js            Example native command
     interface.js         Example native command
     ...
@@ -79,7 +82,7 @@ A native command is a JavaScript file in `src/commands/`. Its filename determine
 
 When no matching native command exists, the engine forwards the command to configured repositories with an existing `package.json`. This enables Git, npm and other shell commands without implementing a wrapper for each one.
 
-The CoCreate-specific commands below are the current command collection, not a fixed requirement of the engine. In a customized checkout, add, replace or remove application commands as needed. Preserve the help infrastructure and package entry point, or adapt them for your own distribution.
+The CoCreate-specific commands below are the current command collection, not a fixed requirement of the engine. In a customized checkout, add, replace or remove application commands as needed. Help lives in core, independently of the command collection. The executable entry point is src/index.js.
 
 ## Built-in commands
 
@@ -187,9 +190,9 @@ module.exports.help = function () {
 From the CLI checkout, with dependencies installed and a valid project configuration:
 
 ```sh
-node src/coc.js hello Frankie
-node src/coc.js hello --help
-node src/coc.js --help
+node src/index.js hello Frankie
+node src/index.js hello --help
+node src/index.js --help
 ```
 
 Or use `coc hello Frankie` when your customized binary is installed or linked.
@@ -206,7 +209,7 @@ The optional `.help()` function returns a description, usage, arguments, options
 ### Repository-aware commands
 
 ```js
-const spawn = require("../spawn");
+const spawn = require("../core/spawn");
 
 module.exports = async function (repos) {
     const failed = [];
@@ -271,12 +274,12 @@ The parser accepts JSON through --config, but standalone inline configuration an
 
 ## Reusable engine utilities
 
-These helpers are available as internal CommonJS modules in a customized CLI checkout. They are not yet a separately versioned public engine API.
+These helpers are available as internal CommonJS modules under src/core/ in a customized CLI checkout. They are not yet a separately versioned public engine API.
 
 ### Terminal styling
 
 ```js
-const { color, background, font } = require("../fonts");
+const { color, background, font } = require("../core/fonts");
 
 console.log(color.green + font.bold + "Success" + font.reset);
 console.log(background.yellow + color.black + "Warning" + font.reset);
@@ -288,8 +291,8 @@ Both color and background provide black, red, green, yellow, blue, magenta, cyan
 ### Spinners
 
 ```js
-const spinner = require("../spinner");
-const spawn = require("../spawn");
+const spinner = require("../core/spinner");
+const spawn = require("../core/spawn");
 
 module.exports = async function () {
     const loading = spinner({
@@ -324,7 +327,7 @@ Patterns: `dots`, `bar`, `bouncingBall`, `wave`, `arrows`, `rotatingDots`, `hori
 ### Child processes
 
 ```js
-const spawn = require("../spawn");
+const spawn = require("../core/spawn");
 
 const code = await spawn("git", ["status"], {
     cwd: process.cwd(),
@@ -347,9 +350,9 @@ The helper wraps Node.js child_process.spawn, resolves with the close event's ex
 
 CoCreate CLI is a starting point for custom developer tools, project automation, deployment utilities and domain-specific command-line applications.
 
-Fork or copy the source, install dependencies, retain the core engine and replace the application-specific command modules. Change the package name and bin mapping in package.json to distribute your own executable. Adapt the hardcoded coc help text, configuration filename/template and package entry point to your application. Remove unused CoCreate dependencies and stale package metadata as appropriate.
+Fork or copy the source, install dependencies, retain the core engine and replace the application-specific command modules. Change the package name and bin mapping in package.json to distribute your own executable. The package has no explicit main entry; the bin mapping selects src/index.js. Adapt the hardcoded coc help text and configuration filename/template to your application. Remove unused CoCreate dependencies and stale package metadata as appropriate.
 
-The current implementation is a composable source-level framework, not yet a fully decoupled engine package with a configurable command directory or automatic discovery of commands from consuming projects. Installing the stock package does not make an arbitrary project's commands folder discoverable. Keep the help handler when replacing commands, and review configuration assumptions when adapting the engine to non-CoCreate projects.
+The current implementation is a composable source-level framework, not yet a fully decoupled engine package with a configurable command directory or automatic discovery of commands from consuming projects. Installing the stock package does not make an arbitrary project's commands folder discoverable. The help handler remains in core when replacing commands; review configuration assumptions when adapting the engine to non-CoCreate projects.
 
 ## Contributing and license
 
