@@ -3,7 +3,7 @@ let fs = require("fs"); // File system module
 const path = require("path"); // Path module for handling file paths
 const util = require("node:util"); // Utility module for different helper functions
 const exec = util.promisify(require("node:child_process").exec); // Promisified version of exec
-const createSpinner = require("../spinner"); // Import custom spinner module
+const createSpinner = require("../core/spinner"); // Import custom spinner module
 
 // Initialize variables to use throughout the module update process
 let manifestPaths = [], // Array to store paths to package.json files

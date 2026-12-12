@@ -2,7 +2,7 @@ const path = require("path");
 const util = require("node:util");
 const execFile = util.promisify(require("node:child_process").execFile);
 const semver = require("semver");
-const createSpinner = require("../spinner");
+const createSpinner = require("../core/spinner");
 
 const latestVersionRequests = new Map();
 
