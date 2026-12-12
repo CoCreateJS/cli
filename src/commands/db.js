@@ -77,3 +77,24 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
         return [];
     }
 };
+
+module.exports.help = function () {
+    return {
+        description: "Execute local CoCreateDB CRUD operations without a Socket connection.",
+        usage: "coc db [JSON | request.json]",
+        arguments: [
+            { name: "JSON | request.json", description: "JSON request envelope or path to a JSON request file. Reads stdin when omitted." }
+        ],
+        options: [
+            { name: "--help, -h", description: "Display command help." }
+        ],
+        examples: ["coc db request.json", "cat request.json | coc db"],
+        notes: [
+            "Supports create, read, update and delete on storage, database, array, index and object.",
+            "Requires an organizationId from the request or configuration and a platform organizationId.",
+            "Uses local database and persistence configuration without Socket authorization.",
+            "COCREATE_DB_DIRECTORY overrides the configured database directory.",
+            "Response JSON redacts recognized credential fields."
+        ]
+    };
+};
