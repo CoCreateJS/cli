@@ -55,3 +55,19 @@ module.exports = async function updateGitignore(repos, args) {
 
     return failed;
 };
+
+module.exports.help = function () {
+    return {
+        description: "Copy the current directory's .gitignore to configured repositories.",
+        usage: "coc gitignore",
+        arguments: [],
+        options: [],
+        examples: ["coc gitignore"],
+        notes: [
+            "Requires a .gitignore template in the current working directory.",
+            "Replaces existing .gitignore files rather than merging their contents.",
+            "Skips the current working directory and missing repository paths.",
+            "No command-specific arguments or options are currently supported."
+        ]
+    };
+};
