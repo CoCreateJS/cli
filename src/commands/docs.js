@@ -268,3 +268,22 @@ module.exports = async function docs(repositories = [], args = [], config = {}) 
 
 module.exports.collectDocumentation = collectDocumentation;
 module.exports.resolveTargets = resolveTargets;
+
+module.exports.help = function () {
+    return {
+        description: "Collect JSDoc documentation from configured repositories and optionally render HTML documentation.",
+        usage: "coc docs [--json]",
+        arguments: [],
+        options: [
+            { name: "--json", description: "Write the documentation dataset as JSON to stdout and progress messages to stderr." }
+        ],
+        examples: ["coc docs", "coc docs --json"],
+        notes: [
+            "Discovers configured modules, storages, plugins and repositories, with project or workspace fallback.",
+            "Skips repositories with docs in their exclude array.",
+            "Uses documentation.sourceDirectory (defaults to src) and documentation.private to configure JSDoc parsing.",
+            "Renders HTML when documentation.template, documentation.output and documentation.targets are configured, including in JSON mode.",
+            "Without --json, displays parsing summaries and diagnostics."
+        ]
+    };
+};
