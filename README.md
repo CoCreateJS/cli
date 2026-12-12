@@ -1,122 +1,358 @@
-# CoCreate-cli
+# CoCreate CLI
 
-A simple cli component in vanilla javascript. Easily configured using HTML5 attributes and/or JavaScript API. Take it for a spin in our [playground!](https://CoCreateJS.com/docs/cli)
+**A composable, JavaScript-native CLI framework and polyrepo automation engine.**
 
-![GitHub latest release](https://img.shields.io/github/v/release/CoCreateJS/cli?flat-square)
-![GitHub](https://img.shields.io/github/license/CoCreateJS/cli?style=flat-square)
-![Hiring](https://img.shields.io/static/v1?style=flat-square&label=&message=Hiring&color=blueviolet)
+CoCreate CLI powers the CoCreate development environment, but its filesystem-based command architecture can be adapted to other projects, tools and workflows. Build your own command-line interface using ordinary JavaScript modules, reusable terminal utilities and configuration-driven execution, without maintaining a command registration table.
 
-![CoCreate-cli](https://cdn.CoCreateJS.com/docs/CoCreate-cli.gif)
+[![GitHub release](https://img.shields.io/github/v/release/CoCreateJS/cli?style=flat-square)](https://github.com/CoCreateJS/cli/releases)
+[![License](https://img.shields.io/github/license/CoCreateJS/cli?style=flat-square)](LICENSE)
 
-## [Docs & Demo](https://CoCreateJS.com/docs/cli)
+## Contents
 
+- [Getting started](#getting-started)
+- [Command architecture](#command-architecture)
+- [Built-in commands](#built-in-commands)
+- [Create your own commands](#create-your-own-commands)
+- [Configuration and polyrepo execution](#configuration-and-polyrepo-execution)
+- [Reusable engine utilities](#reusable-engine-utilities)
+- [Repurpose the engine](#repurpose-the-engine)
+- [Contributing and license](#contributing-and-license)
 
-For a complete guide and working demo refer to the [doumentation](https://CoCreateJS.com/docs/cli)
+## Getting started
 
-## NPM
+Install the CLI globally or as a development dependency:
 
-```shell
-$ npm i @cocreate/cli
+```sh
+npm install -g @cocreate/cli
+# Or, inside a project:
+npm install --save-dev @cocreate/cli
+npx coc --help
 ```
-* this will read the "repositories.js" from current directory -
- ```sh
- coc command
- ```
- 
-* or you can pass relative path to config file -
- ```sh
- coc --config src/repositories.js command
- ```
 
-## Parse configured module documentation
+```sh
+coc --help
+coc --version
+coc interface --help
+coc git status
+```
+
+General syntax:
+
+```text
+coc [global options] <command> [arguments]
+```
+
+| Global option | Purpose |
+| --- | --- |
+| `--help, -h` | Display global or native command help. |
+| `--version, -v` | Display the CLI package version when placed first. |
+| `--directory, -d <path>` | Set the configuration search directory. |
+| `--config, -c <value>` | Supply a configuration location or JSON configuration. |
+| `--self, -s` | Recognized current-repository selection flag; enforcement is not implemented in the current dispatcher. |
+
+Use `coc <command> --help` for native command options. External command help is forwarded normally. Global options are reserved by the CLI parser; custom commands should avoid conflicting names.
+
+## Command architecture
+
+The engine and its command collection are separate concerns:
+
+```text
+src/
+  coc.js                 CLI entry point
+  execute.js             Native/external command dispatcher
+  getConfig.js           Configuration discovery
+  addMeta.js             Repository metadata
+  cloneConfig.js         Configuration cloning
+  config.template.js     Default configuration template
+  fonts.js               Terminal styling
+  spinner.js             Terminal animations
+  spawn.js               Promise-based process execution
+  commands/
+    --help.js            Command discovery and help
+    index.js             Package entry point
+    config.js            Example native command
+    interface.js         Example native command
+    ...
+```
+
+A native command is a JavaScript file in `src/commands/`. Its filename determines the command name. The dispatcher loads the matching module and calls its exported function once with the selected repositories, arguments and source configuration. No manual registration is required.
+
+When no matching native command exists, the engine forwards the command to configured repositories with an existing `package.json`. This enables Git, npm and other shell commands without implementing a wrapper for each one.
+
+The CoCreate-specific commands below are the current command collection, not a fixed requirement of the engine. In a customized checkout, add, replace or remove application commands as needed. Preserve the help infrastructure and package entry point, or adapt them for your own distribution.
+
+## Built-in commands
+
+| Command | Purpose | Usage |
+| --- | --- | --- |
+| `config` | Delegate configuration prompts to CoCreate Config. | `coc config host=localhost` |
+| `db` | Execute local CoCreateDB operations. | `coc db request.json` |
+| `delete` | Delete remote files or directories. | `coc delete /images/obsolete.png` |
+| `docs` | Collect JSDoc and optionally render documentation. | `coc docs [--json]` |
+| `download` | Download remote files or directories. | `coc download [target ...] [--site] [--destination <path>]` |
+| `interface` | Discover machine-readable API and declarative interfaces. | `coc interface [--api or --declarative] [--client] [--server]` |
+| `link` | Link local packages and workspace dependencies. | `coc link [--package-manager or --symlink]` |
+| `outdated` | Report outdated CoCreate dependency ranges. | `coc outdated` |
+| `send` | Send a JSON execution envelope to a CoCreate server. | `coc send payload.json` |
+| `template` | Copy configured template files to output directories. | `coc template [--clean] [--dry-run] [--verbose]` |
+| `update` | Update CoCreate dependency ranges in package manifests. | `coc update` |
+| `upload` | Upload local files and optionally watch or translate them. | `coc upload [path ...] [--watch] [--translate]` |
+| `version` | List local package versions. | `coc version` |
+
+### Configuration and package management
+
+```sh
+coc config host
+coc config --host=localhost
+coc link
+coc link --package-manager
+coc link --symlink
+coc outdated
+coc update
+coc version
+```
+
+Configuration keys are dynamic and passed to `Config.prompt()`. Linking defaults to direct symlinks for node_modules-based package managers; Yarn Plug'n'Play uses root-level package-manager linking. Direct linking can replace existing package entries. Outdated checks declared ranges against the registry; update rewrites CoCreate dependency ranges and can replace local dependency references. Neither command installs packages or directly updates lockfiles. The version command reads local manifests; `coc --version` reports the CLI version instead.
+
+### Documentation and interface discovery
 
 ```sh
 coc docs
 coc docs --json
+coc interface
+coc interface --api --server
+coc interface --declarative --client
 ```
 
-The command reads the current `CoCreate.config.js`, parses JSDoc from each
-configured module and plugin's `src` directory, and skips entries with
-`exclude: ["docs"]`. Set `documentation.template` to a directory containing
-`index.html` and `page.html`, and `documentation.output` to the destination
-directory. `coc docs` then writes an index and one page per configured module.
-`coc docs --json` prints the structured dataset: `{ type, schemaVersion,
-errors, modules }`. Each module contains its metadata, JSDoc `doclets`, and
-separate `api` and `declarative` arrays. Doclets with `kind: "attribute"`
-are declarative; the rest are API records. Source comments use
-`@kind attribute`. The deprecated
-`package.json:cocreate.interface` field is not read.
+Docs collects JSDoc from configured modules, storages, plugins and repositories, with project/workspace fallback. It skips entries excluding `docs`. The source directory defaults to `src`; configure `documentation.sourceDirectory` and `documentation.private` as needed. HTML rendering requires configured documentation template, output and targets; JSON mode can also render HTML.
 
-`coc interface` returns these Docs module records as JSON. Use `--api` or
-`--declarative` to select one collection, and `--client` or `--server` to
-filter modules and doclets by their `@environment` tags. Without environment
-flags, both environments are included.
+The JSON documentation dataset includes `type`, `schemaVersion`, `errors` and `modules`. Module records contain metadata, doclets, API records and declarative records. Use `@kind attribute` for declarative interfaces and `@environment client` or `@environment server` to describe availability.
 
-## Local database
+Interface reuses the documentation collector to expose structured module interfaces for developers, applications, automation and AI agents. Both interface types and environments are included by default. API and declarative flags are mutually exclusive; client and server flags can be combined. It is a discovery interface, not an agent runtime or executable tool registry.
 
-`coc db` accepts the same JSON envelope as `coc send` and uses the local
-CoCreateDB runtime. It uses the platform UUID from CoCreate
-configuration by default. Supply `organizationId` in the envelope to select
-a different organization.
+### Database and server operations
 
-```bash
+```sh
 coc db '{"execute":"object.read","array":"files","filter":{"query":{"pathname":"/index.html"},"limit":1}}'
+coc db request.json
+cat request.json | coc db
+coc send payload.json
+cat payload.json | coc send
 ```
 
-The disk directory defaults to `~/.cocreate/db`. Set `db.path` in CoCreate
-configuration or use `COCREATE_DB_DIRECTORY` to open another directory. Use
-`object: { "uuid": "..." }` for a direct document lookup. Storage and database
-default to `production` and `app` when omitted.
+Both commands accept JSON inline, from a file or stdin. Local DB uses the platform organization configuration by default; an envelope can select another organization with `organizationId`. The disk directory defaults to `~/.cocreate/db`; override it using `db.path` or `COCREATE_DB_DIRECTORY`. Storage and database default to `production` and `app`. A direct document lookup can use `object.uuid`.
 
-Pass JSON inline, in a file, or on stdin. The command waits for local persistence
-before returning, redacts credentials in the output, and exits nonzero on failure.
-It does not use Socket authorization. Use `coc send` for requests through the
-running server, especially when writing to its live database.
+Local DB bypasses Socket authorization and waits for local persistence before returning. Use it only with appropriate filesystem access. Use send for requests through the running server, especially live database writes. Send requires host, organization and authentication configuration; API key or email/password authentication is supported. Recognized credential fields are redacted from responses.
 
-# Table of Contents
+### Files and templates
 
-- [Table of Contents](#table-of-contents)
-- [Announcements](#announcements)
-- [Roadmap](#roadmap)
-- [How to Contribute](#how-to-contribute)
-- [About](#about)
-- [License](#license)
+```sh
+coc upload ./src
+coc upload ./src --watch
+coc upload ./src --translate
+coc download /images
+coc download --site --destination ./backup
+coc delete /images/obsolete.png
+coc template --clean --dry-run --verbose
+```
 
-<a name="announcements"></a>
+Upload supports `-w` and `-t` aliases. Watch mode monitors one directory without an initial full upload and does not synchronize remote deletions. Download and delete infer a remote path from the current project directory when no target is supplied. **Delete is destructive and does not prompt for confirmation.**
 
-# Announcements
+Template uses configured entry/output rules, preserves relative paths and supports include/exclude path lists (not globs). It skips symbolic links. `--clean` requests output cleanup subject to path safety checks; `--dry-run` (`-n`) previews without modifying files; `--verbose` (`-v`, after the command) reports skipped entries.
 
-All updates to this library are documented in our [CHANGELOG](https://github.com/CoCreateJS/cli/blob/master/CHANGELOG.md) and [releases](https://github.com/CoCreateJS/cli/releases). You may also subscribe to email for releases and breaking changes.
+## Create your own commands
 
-<a name="roadmap"></a>
+In a source checkout or customized distribution, create `src/commands/hello.js`:
 
-# Roadmap
+```js
+module.exports = async function (repos, args, config) {
+    console.log("Hello " + (args[0] || "World"));
+    return [];
+};
 
-If you are interested in the future direction of this project, please take a look at our open [issues](https://github.com/CoCreateJS/cli/issues) and [pull requests](https://github.com/CoCreateJS/cli/pulls). We would love to hear your feedback.
+module.exports.help = function () {
+    return {
+        description: "Print a greeting.",
+        usage: "coc hello [name]",
+        arguments: [
+            { name: "name", description: "Name to greet." }
+        ],
+        options: [],
+        examples: ["coc hello Frankie"],
+        notes: ["Defaults to World."]
+    };
+};
+```
 
-<a name="about"></a>
+From the CLI checkout, with dependencies installed and a valid project configuration:
 
-# About
+```sh
+node src/coc.js hello Frankie
+node src/coc.js hello --help
+node src/coc.js --help
+```
 
-CoCreate-cli is guided and supported by the CoCreate Developer Experience Team.
+Or use `coc hello Frankie` when your customized binary is installed or linked.
 
-Please Email the Developer Experience Team [here](mailto:develop@CoCreateJS.com) in case of any queries.
+### Command contract
 
-CoCreate-cli is maintained and funded by CoCreate. The names and logos for CoCreate are trademarks of CoCreate, LLC.
+- `repos`: array of selected repository objects, enriched with available metadata such as absolutePath, name and packageName. Missing packages can still be passed to native commands.
+- `args`: array of command arguments after recognized global options are removed.
+- `config`: source configuration snapshot, before working-copy metadata enrichment.
+- Return an empty array for success, or repository failure objects containing a name/path and error message to participate in the engine's failure reporting and retry prompt.
 
-<a name="contribute"></a>
+The optional `.help()` function returns a description, usage, arguments, options, examples and notes. Help discovers top-level JavaScript files automatically, excluding index.js and filenames beginning with a hyphen. Commands without help metadata can execute but are omitted from the normal help listing. Keep help functions synchronous and free of side effects.
 
-# How to Contribute
+### Repository-aware commands
 
-We encourage contribution to our libraries (you might even score some nifty swag), please see our [CONTRIBUTING](https://github.com/CoCreateJS/cli/blob/master/CONTRIBUTING.md) guide for details.
+```js
+const spawn = require("../spawn");
 
-We want this library to be community-driven, and CoCreate led. We need your help to realize this goal. To help make sure we are building the right things in the right order, we ask that you create [issues](https://github.com/CoCreateJS/cli/issues) and [pull requests](https://github.com/CoCreateJS/cli/pulls) or merely upvote or comment on existing issues or pull requests.
+module.exports = async function (repos) {
+    const failed = [];
 
-We appreciate your continued support, thank you!
+    for (const repo of repos) {
+        try {
+            const code = await spawn("git", ["status", "--short"], {
+                cwd: repo.absolutePath,
+                stdio: "inherit"
+            });
 
+            if (code !== 0) {
+                failed.push({ ...repo, error: "git status failed" });
+            }
+        } catch (error) {
+            failed.push({ ...repo, error: error.message });
+        }
+    }
 
-<a name="license"></a>
-# License
+    return failed;
+};
+```
 
-[The MIT License (MIT)](https://github.com/CoCreateJS/cli/blob/master/LICENSE)
+Save as `src/commands/status.js` to provide a custom status command. Unlike external forwarding, native commands control how and when they iterate repositories.
 
+## Configuration and polyrepo execution
+
+Create a `CoCreate.config.js` in the workspace root:
+
+```js
+module.exports = {
+    modules: {
+        core: { path: "./modules/core" },
+        utils: { path: "./modules/utils", exclude: ["docs"] }
+    },
+    projects: {
+        app: { path: "./app" }
+    },
+    template: [
+        {
+            entry: "./app",
+            output: "./app-template",
+            exclude: ["node_modules", ".git"]
+        }
+    ]
+};
+```
+
+The configuration loader searches upward from the selected directory for the nearest CoCreate.config.js. CommonJS and ESM default/named exports are supported. Repository paths are enriched relative to the configuration directory. The dispatcher combines entries with paths from `modules`, `storages`, `plugins`, `projects` and the legacy `repositories` array. An entry's `exclude` list excludes command names or command filenames, not filesystem patterns.
+
+```sh
+coc git status
+coc git pull
+coc npm run build
+coc --directory ./workspace git status
+coc --config ./workspace docs --json
+```
+
+External commands run sequentially in eligible repositories with inherited terminal output. Nonzero exit codes are collected for retry. Native commands take precedence over external commands of the same name. Run only trusted shell commands and load only trusted JavaScript configuration files.
+
+The parser accepts JSON through --config, but standalone inline configuration and missing-config fallback paths should be validated before relying on them: the current execution path expects configPath metadata. Use an explicit workspace configuration for reliable operation.
+
+## Reusable engine utilities
+
+These helpers are available as internal CommonJS modules in a customized CLI checkout. They are not yet a separately versioned public engine API.
+
+### Terminal styling
+
+```js
+const { color, background, font } = require("../fonts");
+
+console.log(color.green + font.bold + "Success" + font.reset);
+console.log(background.yellow + color.black + "Warning" + font.reset);
+console.log(font.underline + color.cyan + "Details" + font.reset);
+```
+
+Both color and background provide black, red, green, yellow, blue, magenta, cyan, white and reset. Font provides bold, italic, underline, strikethrough, inverse and reset, plus terminal hyperlink escape-sequence helpers. Use font.reset to reset all styling. Rendering depends on terminal support.
+
+### Spinners
+
+```js
+const spinner = require("../spinner");
+const spawn = require("../spawn");
+
+module.exports = async function () {
+    const loading = spinner({
+        type: "bouncingBall",
+        milliseconds: 80,
+        prefix: "Checking Node.js ",
+        suffix: "",
+        onComplete: () => process.stdout.write("\\r")
+    });
+
+    try {
+        const code = await spawn(process.execPath, ["--version"], {
+            stdio: "ignore"
+        });
+        return code === 0 ? [] : [{ name: "Node.js", error: "Check failed" }];
+    } finally {
+        loading.end();
+    }
+};
+```
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| type | dots | Animation pattern |
+| milliseconds | 200 | Frame interval |
+| prefix | Empty string | Text before the frame |
+| suffix | Empty string | Text after the frame |
+| onComplete | Carriage return | Callback when end() is called |
+
+Patterns: `dots`, `bar`, `bouncingBall`, `wave`, `arrows`, `rotatingDots`, `horizontalBounce`. Unknown patterns fall back to dots. Call end() in finally to stop the interval even when a task fails. The default completion callback returns the cursor to the start of the line; it does not erase the line.
+
+### Child processes
+
+```js
+const spawn = require("../spawn");
+
+const code = await spawn("git", ["status"], {
+    cwd: process.cwd(),
+    stdio: "inherit"
+});
+```
+
+The helper wraps Node.js child_process.spawn, resolves with the close event's exit code and rejects on process errors. Check the returned code; nonzero exits do not automatically reject. Prefer argument arrays without a shell for custom commands when shell features are unnecessary.
+
+### Configuration and metadata helpers
+
+| Module | Interface and responsibility |
+| --- | --- |
+| getConfig.js | getConfig(directory, filename?) loads the nearest configuration and adds path metadata; findClosestConfig(directory, filename) searches parent directories. |
+| addMeta.js | addMeta(repos, failed, directory?) enriches repository objects with resolved paths and available package metadata. |
+| cloneConfig.js | Clones configuration for separate source and working copies. |
+| execute.js | execute(command, config, sourceConfig?, commandArguments?) dispatches native or external commands. |
+
+## Repurpose the engine
+
+CoCreate CLI is a starting point for custom developer tools, project automation, deployment utilities and domain-specific command-line applications.
+
+Fork or copy the source, install dependencies, retain the core engine and replace the application-specific command modules. Change the package name and bin mapping in package.json to distribute your own executable. Adapt the hardcoded coc help text, configuration filename/template and package entry point to your application. Remove unused CoCreate dependencies and stale package metadata as appropriate.
+
+The current implementation is a composable source-level framework, not yet a fully decoupled engine package with a configurable command directory or automatic discovery of commands from consuming projects. Installing the stock package does not make an arbitrary project's commands folder discoverable. Keep the help handler when replacing commands, and review configuration assumptions when adapting the engine to non-CoCreate projects.
+
+## Contributing and license
+
+See the [documentation](https://CoCreateJS.com/docs/cli), [issues](https://github.com/CoCreateJS/cli/issues), [pull requests](https://github.com/CoCreateJS/cli/pulls) and [releases](https://github.com/CoCreateJS/cli/releases). Run `npm test` in a development checkout.
+
+Maintained by CoCreate LLC. Licensed under the [MIT License](LICENSE).
