@@ -43,3 +43,20 @@ module.exports = async function version(repos) {
 
 	return failed;
 };
+
+module.exports.help = function () {
+	return {
+		description: "List local package names and versions across configured repositories.",
+		usage: "coc version",
+		arguments: [],
+		options: [],
+		examples: ["coc version"],
+		notes: [
+			"Reads local package.json files and displays package names, versions and relative repository paths.",
+			"Sorts results by package name.",
+			"Skips missing package.json files and reports invalid package metadata.",
+			"Does not query the npm registry or modify files.",
+			"Use coc --version or coc -v to display the CLI's own version instead."
+		]
+	};
+};
