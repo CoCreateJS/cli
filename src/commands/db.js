@@ -63,8 +63,8 @@ module.exports = async function db(repositories, args = [], projectConfig = {}) 
         try {
             response = await db.execute({ ...payload, organizationId });
         } finally {
-            await db.trees.close();
             await db.persistence?.close();
+            await db.trees.close();
         }
         process.stdout.write(`${stringifyResponse(response)}\n`);
         if (!response || response.success === false ||
