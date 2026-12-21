@@ -214,7 +214,7 @@ module.exports = async function docs(repositories = [], args = [], config = {}) 
         logProgress(
             `[docs] Rendering ${documentationConfig.targets.length} configured target(s) with ${documentationConfig.template}.`
         );
-        const [{ renderValue }, { evaluateAsync }] = await Promise.all([
+        const [{ renderValue }, { evaluate }] = await Promise.all([
             import("@cocreate/utils"),
             import("@cocreate/evaluate")
         ]);
@@ -229,7 +229,7 @@ module.exports = async function docs(repositories = [], args = [], config = {}) 
             options = {}
         ) => renderValue(node, scope, placeholder, renderAs, renderedNode, index, resolveValue, {
             ...options,
-            evaluateAsync
+            evaluate
         });
         files = await CoCreateDocs.renderDocumentation(data, {
             template: templatePath,
