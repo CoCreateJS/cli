@@ -115,7 +115,7 @@ coc update
 coc version
 ```
 
-Configuration keys are dynamic and passed to `Config.prompt()`. Linking defaults to direct symlinks for node_modules-based package managers; Yarn Plug'n'Play uses root-level package-manager linking. Direct linking can replace existing package entries. Outdated compares declared versions against the latest registry versions, ignoring leading caret and tilde prefixes; update rewrites CoCreate dependency ranges and can replace local dependency references. Neither command installs packages or directly updates lockfiles. The version command reads local manifests; `coc --version` reports the CLI version instead.
+Configuration keys are dynamic and passed to `Config.prompt()`. A bare key such as `coc config host` prompts when no configured value is available; `coc config --host=localhost` supplies a value directly. Resolved values are printed as JSON, with credential values redacted. Entered or explicitly supplied values are saved through Config's global settings. Linking defaults to direct symlinks for node_modules-based package managers; Yarn Plug'n'Play uses root-level package-manager linking. Direct linking can replace existing package entries. Outdated compares declared versions against the latest registry versions, ignoring leading caret and tilde prefixes; update rewrites CoCreate dependency ranges and can replace local dependency references. Neither command installs packages or directly updates lockfiles. The version command reads local manifests; `coc --version` reports the CLI version instead.
 
 ### Documentation and interface discovery
 

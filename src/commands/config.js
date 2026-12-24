@@ -1,22 +1,34 @@
-const Config = require('@cocreate/config')
+module.exports = async function (repos, args = [], projectConfig = {}) {
+    const { default: Config } = await import('@cocreate/config');
+    const items = {};
 
-module.exports = async function (repos, args) {
-    let object = {}
-    for (let arg of args) {
-        arg = arg.split('=')
-        if (arg[0].startsWith('--'))
-            arg[0] = arg[0].substring(2)
+    for (const argument of args) {
+        const separator = argument.indexOf('=');
+        const key = (separator < 0 ? argument : argument.slice(0, separator))
+            .replace(/^--/, '');
+        if (!key) throw new Error('Configuration keys cannot be empty.');
 
-        object[arg[0]] = { value: arg[1] }
+        if (separator < 0) {
+            items[key] = { prompt: `Enter ${key}: ` };
+        } else {
+            items[key] = { value: argument.slice(separator + 1) };
+        }
     }
 
-    await Config.prompt(object)
-
-}
+    const resolved = await Config.prompt(items, true, true, projectConfig.configPath || 'CoCreate.config.js');
+    const sensitiveKeys = new Set([
+        'apikey', 'api_key', 'key', 'password', 'token', 'authorization',
+        'clientsecret', 'secret', 'secretaccesskey', 'privatekey'
+    ]);
+    const output = JSON.stringify(resolved, (key, value) =>
+        sensitiveKeys.has(key.toLowerCase()) ? '[redacted]' : value, 2);
+    process.stdout.write(`${output}\n`);
+    return resolved;
+};
 
 module.exports.help = function () {
     return {
-        description: "Pass configuration keys and optional values to the CoCreate configuration prompt.",
+        description: "Resolve or set CoCreate configuration values.",
         usage: "coc config [key[=value] ...]",
         arguments: [
             { name: "key[=value]", description: "Configuration key with an optional value." }
@@ -26,8 +38,9 @@ module.exports.help = function () {
         ],
         examples: ["coc config host", "coc config --host=localhost"],
         notes: [
-            "Configuration keys are dynamic; there is no fixed list of command-specific options.",
-            "Arguments are forwarded to Config.prompt."
+            "A bare key prompts when no configured value is available; key=value sets the supplied value.",
+            "Resolved values are printed as JSON; credential values are redacted.",
+            "Prompted or explicitly supplied values are saved through Config's global settings."
         ]
     };
 };
