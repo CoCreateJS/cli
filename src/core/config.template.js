@@ -13,20 +13,14 @@ module.exports = {
 		}
 	},
 
-	// Filesystem rules used by `coc template` to build a reusable project template
+	// Filesystem rules used by `coc template` to build a reusable project template.
 	// Paths are resolved relative to this CoCreate.config.js file.
-	template: [
-		// {
-		// 	entry: "./",
-		// 	output: "../app-template",
-		// 	exclude: ["./src/admin/", "./src/account/", "./src/apps/", "./src/config/", "./node_modules/", "./.git/"]
-		// },
-		// {
-		// 	entry: "./",
-		// 	output: "../app-template",
-		// 	include: ["./src/admin/", "./src/account/", "./src/apps/"]
-		// }
-	],
+	template: {
+		entry: "./",
+		output: "../app-template",
+		generateUUIDs: false,
+		files: { exclude: ["./src/config/", "./node_modules/", "./.git/"] }
+	},
 
 	// Sources allows you to inject file contents into objects on the server
 	// Example: map file contents to specific keys

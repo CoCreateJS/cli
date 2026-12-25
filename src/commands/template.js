@@ -77,12 +77,65 @@ async function copyRecursive(source, entryRoot, outputRoot, rule, options, stats
         }
 
         stats.copied++;
+        stats.files.push({ sourcePath, outputPath });
         console.log(`${options.dryRun ? "Would copy" : "Copied"}: ${relativePath}`);
         if (!options.dryRun) {
             await fsp.mkdir(path.dirname(outputPath), { recursive: true });
             await fsp.copyFile(sourcePath, outputPath);
         }
     }
+}
+
+const UUID_FIELD_PATTERN = /(?:["']?uuid["']?)\s*:\s*(["'])([0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\1/gi;
+const UUID_VALUE_PATTERN = /\b(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\b/gi;
+
+async function readTextFile(filename) {
+    const buffer = await fsp.readFile(filename);
+    if (buffer.includes(0)) return null;
+    return buffer.toString("utf8");
+}
+
+async function regenerateUUIDs(files, options) {
+    const sourceUUIDs = new Set();
+    for (const { sourcePath } of files) {
+        const content = await readTextFile(sourcePath).catch(() => null);
+        if (content === null) continue;
+        for (const match of content.matchAll(UUID_FIELD_PATTERN)) {
+            sourceUUIDs.add(match[2].toLowerCase());
+        }
+    }
+    if (!sourceUUIDs.size) return { uuids: 0, files: 0 };
+
+    const { uuid } = await import("@cocreate/utils");
+    const replacements = new Map();
+    const generated = new Set();
+    for (const sourceUUID of sourceUUIDs) {
+        let replacement;
+        do {
+            replacement = uuid();
+        } while (generated.has(replacement) || sourceUUIDs.has(replacement));
+        generated.add(replacement);
+        replacements.set(sourceUUID, replacement);
+    }
+
+    let changedFiles = 0;
+    const outputSources = new Map(files.map(({ sourcePath, outputPath }) => [outputPath, sourcePath]));
+    for (const [outputPath, sourcePath] of outputSources) {
+        const content = await readTextFile(options.dryRun ? sourcePath : outputPath).catch(() => null);
+        if (content === null) continue;
+        const updated = content.replace(UUID_VALUE_PATTERN, (value) => {
+            const replacement = replacements.get(value.toLowerCase());
+            if (!replacement) return value;
+            return value.includes("-")
+                ? `${replacement.slice(0, 8)}-${replacement.slice(8, 12)}-${replacement.slice(12, 16)}-${replacement.slice(16, 20)}-${replacement.slice(20)}`
+                : replacement;
+        });
+        if (updated === content) continue;
+        changedFiles++;
+        console.log(`${options.dryRun ? "Would regenerate UUIDs in" : "Regenerated UUIDs in"}: ${outputPath}`);
+        if (!options.dryRun) await fsp.writeFile(outputPath, updated);
+    }
+    return { uuids: replacements.size, files: changedFiles };
 }
 
 async function prepareRule(rule, index, configDirectory) {
@@ -107,6 +160,9 @@ async function prepareRule(rule, index, configDirectory) {
             );
         }
     }
+    if (rule.regenerateUUIDs !== undefined && typeof rule.regenerateUUIDs !== "boolean") {
+        throw new Error(`Template rule ${index + 1} regenerateUUIDs must be a boolean`);
+    }
 
     const entryRoot = path.resolve(configDirectory, rule.entry);
     const outputRoot = path.resolve(configDirectory, rule.output);
@@ -120,13 +176,14 @@ async function prepareRule(rule, index, configDirectory) {
 
     const resolvedRule = {
         includePaths: resolvePatterns(entryRoot, rule.include),
-        excludePaths: resolvePatterns(entryRoot, rule.exclude)
+        excludePaths: resolvePatterns(entryRoot, rule.exclude),
+        regenerateUUIDs: rule.regenerateUUIDs === true
     };
     return { entryRoot, outputRoot, resolvedRule };
 }
 
 async function processPreparedRule(preparedRule, options) {
-    const stats = { copied: 0, skipped: 0 };
+    const stats = { copied: 0, skipped: 0, files: [] };
     await copyRecursive(
         preparedRule.entryRoot,
         preparedRule.entryRoot,
@@ -187,10 +244,39 @@ module.exports = async function template(_repositories, args = []) {
     if (!config?.configPath) {
         throw new Error("CoCreate.config.js could not be found");
     }
-    const rules = config.template;
-    if (rules === undefined) return [];
-    if (!Array.isArray(rules)) {
-        throw new Error("CoCreate.config.js template must be an array");
+    const templateConfig = config.template;
+    if (templateConfig === undefined) return [];
+
+    let rules;
+    if (Array.isArray(templateConfig)) {
+        // Preserve support for existing CoCreate.config.js files.
+        rules = templateConfig;
+    } else if (templateConfig && typeof templateConfig === "object") {
+        if (typeof templateConfig.entry !== "string" || !templateConfig.entry.trim()) {
+            throw new Error("Template configuration requires an entry path");
+        }
+        if (typeof templateConfig.output !== "string" || !templateConfig.output.trim()) {
+            throw new Error("Template configuration requires an output path");
+        }
+        if (templateConfig.generateUUIDs !== undefined && typeof templateConfig.generateUUIDs !== "boolean") {
+            throw new Error("Template generateUUIDs must be a boolean");
+        }
+        const files = templateConfig.files === undefined
+            ? [{}]
+            : Array.isArray(templateConfig.files)
+                ? templateConfig.files
+                : [templateConfig.files];
+        if (files.some((fileRule) => !fileRule || typeof fileRule !== "object" || Array.isArray(fileRule))) {
+            throw new Error("Each template files entry must be an object");
+        }
+        rules = files.map((fileRule) => ({
+            ...fileRule,
+            entry: templateConfig.entry,
+            output: templateConfig.output,
+            regenerateUUIDs: templateConfig.generateUUIDs === true
+        }));
+    } else {
+        throw new Error("CoCreate.config.js template must be an object or array");
     }
     if (!rules.length) return [];
 
@@ -204,10 +290,24 @@ module.exports = async function template(_repositories, args = []) {
     }
 
     const totals = { copied: 0, skipped: 0 };
+    const copiedFiles = [];
     for (const preparedRule of preparedRules) {
         const stats = await processPreparedRule(preparedRule, options);
         totals.copied += stats.copied;
         totals.skipped += stats.skipped;
+        copiedFiles.push(...stats.files);
+    }
+    const regenerateRules = preparedRules.filter(({ resolvedRule }) => resolvedRule.regenerateUUIDs);
+    if (regenerateRules.length) {
+        const regenerateOutputRoots = new Set(regenerateRules.map(({ outputRoot }) => outputRoot));
+        const uuidFiles = copiedFiles.filter(({ outputPath }) =>
+            [...regenerateOutputRoots].some((outputRoot) => isPathWithin(outputPath, outputRoot))
+        );
+        const regenerated = await regenerateUUIDs(uuidFiles, options);
+        console.log(
+            `Template UUIDs: ${regenerated.uuids} value(s) selected, ` +
+            `${regenerated.files} file(s) ${options.dryRun ? "would be updated" : "updated"}`
+        );
     }
     console.log(
         `Template complete: ${totals.copied} file(s) ${options.dryRun ? "selected" : "copied"}, ` +
@@ -234,9 +334,10 @@ module.exports.help = function () {
         ],
         examples: ["coc template", "coc template --clean", "coc template --clean --dry-run --verbose"],
         notes: [
-            "Reads the template array in CoCreate.config.js; each rule requires entry and output paths.",
+            "Reads the template object in CoCreate.config.js; entry and output are required, and files accepts one copy-selection object or an array of passes.",
             "Resolves entry and output relative to the configuration directory.",
-            "Optional include and exclude arrays select paths relative to the entry directory; they are not glob patterns.",
+            "Optional include and exclude arrays on each files entry select paths relative to entry; they are not glob patterns.",
+            "Set generateUUIDs: true to generate a new Utils UUIDv7 for each UUID field and replace matching references across the combined copied output.",
             "Preserves relative file paths, skips symbolic links and replaces existing destination files.",
             "Without --clean, unrelated existing output files are retained.",
             "Cleanup rejects filesystem roots, outputs containing the configuration directory and outputs overlapping template entry directories.",

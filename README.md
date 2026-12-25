@@ -161,7 +161,7 @@ coc template --clean --dry-run --verbose
 
 Upload supports `-w` and `-t` aliases. Watch mode monitors one directory without an initial full upload and does not synchronize remote deletions. Download and delete infer a remote path from the current project directory when no target is supplied. **Delete is destructive and does not prompt for confirmation.**
 
-Template uses configured entry/output rules, preserves relative paths and supports include/exclude path lists (not globs). It skips symbolic links. `--clean` requests output cleanup subject to path safety checks; `--dry-run` (`-n`) previews without modifying files; `--verbose` (`-v`, after the command) reports skipped entries.
+Template uses a configuration object with shared `entry` and `output` paths, plus optional `files` selection. `files` can be one object or an array of copy passes; each pass can use `include` and `exclude` path lists (not globs). It skips symbolic links. Set top-level `generateUUIDs: true` to create a new Utils UUIDv7 for each UUID field in the selected files and replace matching references throughout the combined copied output. Legacy array configurations remain supported. `--clean` requests output cleanup subject to path safety checks; `--dry-run` (`-n`) previews without modifying files; `--verbose` (`-v`, after the command) reports skipped entries.
 
 ## Create your own commands
 
@@ -248,13 +248,12 @@ module.exports = {
     projects: {
         app: { path: "./app" }
     },
-    template: [
-        {
-            entry: "./app",
-            output: "./app-template",
-            exclude: ["node_modules", ".git"]
-        }
-    ]
+    template: {
+        entry: "./app",
+        output: "./app-template",
+        generateUUIDs: true,
+        files: { exclude: ["node_modules", ".git"] }
+    }
 };
 ```
 

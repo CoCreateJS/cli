@@ -70,6 +70,68 @@ test("coc template dry run selects files without writing output", async (t) => {
     assert.match(result.stdout, /Template complete: 1 file\(s\) selected/);
 });
 
+test("coc template regenerates UUIDs across files selected by separate object passes", async (t) => {
+    const originalUUID = "01a289d973d87a418a606b8224dfe401";
+    const cwd = workspace(t, undefined);
+    fs.writeFileSync(
+        path.join(cwd, "CoCreate.config.js"),
+        `module.exports = ${JSON.stringify({
+            template: {
+                entry: "./source",
+                output: "./output",
+                generateUUIDs: true,
+                files: [
+                    { exclude: ["./apps/"] },
+                    { include: ["./apps/"] }
+                ]
+            }
+        })};`
+    );
+    writeFile(cwd, "source/reference.html", `<div object="${originalUUID}"></div>`);
+    writeFile(cwd, "source/apps/notes/config/data.json", JSON.stringify({
+        uuid: originalUUID,
+        reference: originalUUID
+    }, null, 2));
+
+    const result = await exec(process.execPath, [cli, "template"], {
+        cwd,
+        timeout: 10000
+    });
+    const reference = fs.readFileSync(path.join(cwd, "output/reference.html"), "utf8");
+    const data = JSON.parse(fs.readFileSync(path.join(cwd, "output/apps/notes/config/data.json"), "utf8"));
+
+    assert.match(data.uuid, /^[0-9a-f]{32}$/);
+    assert.notEqual(data.uuid, originalUUID);
+    assert.equal(data.reference, data.uuid);
+    assert.match(reference, new RegExp(data.uuid));
+    assert.doesNotMatch(reference, new RegExp(originalUUID));
+    assert.match(result.stdout, /Template UUIDs: 1 value\(s\) selected/);
+});
+
+test("coc template accepts one files object as a single copy pass", async (t) => {
+    const cwd = workspace(t, undefined);
+    fs.writeFileSync(
+        path.join(cwd, "CoCreate.config.js"),
+        `module.exports = ${JSON.stringify({
+            template: {
+                entry: "./source",
+                output: "./output",
+                files: { include: ["./apps/"] }
+            }
+        })};`
+    );
+    writeFile(cwd, "source/apps/index.html");
+    writeFile(cwd, "source/private/index.html");
+
+    await exec(process.execPath, [cli, "template"], {
+        cwd,
+        timeout: 10000
+    });
+
+    assert.equal(fs.existsSync(path.join(cwd, "output/apps/index.html")), true);
+    assert.equal(fs.existsSync(path.join(cwd, "output/private/index.html")), false);
+});
+
 test("coc template preserves absolute path semantics", async (t) => {
     const cwd = workspace(t, []);
     const absoluteExclude = path.join(cwd, "source/private");
